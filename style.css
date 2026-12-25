@@ -45,7 +45,7 @@ a {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(7, 13, 33, 0.9);
+  background: rgba(7, 13, 33, 0.92);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--navy-border);
 }
@@ -54,6 +54,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   height: 70px;
 }
 
@@ -62,20 +63,17 @@ a {
   align-items: center;
   gap: 10px;
   font-weight: 800;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--green);
-  color: var(--navy);
-  display: grid;
-  place-items: center;
-  font-weight: 900;
-  font-size: 1.1rem;
+.brand-img {
+  height: 36px;
+  width: 36px;
+  object-fit: contain;
+  border-radius: 8px;
+  flex-shrink: 0;
 }
 
 .brand span.accent {
@@ -97,7 +95,8 @@ a {
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 /* Buttons */
@@ -111,6 +110,7 @@ a {
   font-size: 0.95rem;
   cursor: pointer;
   border: none;
+  white-space: nowrap;
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
@@ -139,8 +139,8 @@ a {
 }
 
 .btn-sm {
-  padding: 8px 16px;
-  font-size: 0.875rem;
+  padding: 8px 12px;
+  font-size: 0.82rem;
 }
 
 .btn-block {
@@ -389,7 +389,7 @@ a {
 /* Footer */
 .footer {
   border-top: 1px solid var(--navy-border);
-  padding: 32px 0;
+  padding: 36px 0;
   color: var(--muted);
   font-size: 0.88rem;
 }
@@ -397,14 +397,25 @@ a {
 .footer-inner {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 18px;
   align-items: center;
   text-align: center;
+}
+
+.footer-logo {
+  height: 76px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 10px;
 }
 
 @media (min-width: 768px) {
   .nav-links {
     display: flex;
+  }
+  .btn-sm {
+    padding: 8px 16px;
+    font-size: 0.875rem;
   }
   .grid-3 {
     grid-template-columns: repeat(3, 1fr);
