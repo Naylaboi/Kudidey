@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KudiDey Store — Buy OTP, SMM &amp; Accounts</title>
+  <meta name="description" content="Instant digital delivery for verified social media accounts, global OTP numbers, and SMM services. Powered by KudiDey." />
+  <link rel="icon" type="image/png" href="assets/logo-icon.png" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Store-specific styles */
+    .store-hero {
+      padding: 40px 0 28px;
+      border-bottom: 1px solid var(--navy-border);
+    }
+
+    .store-header-card {
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .store-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .store-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: rgba(46, 208, 102, 0.14);
+      border: 1px solid var(--green);
+      color: var(--green);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .store-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .store-title-row h1 {
+      font-size: 1.35rem;
+      line-height: 1.2;
+    }
+
+    .verified-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--navy);
+      background: var(--green);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .store-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .store-trust {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .store-trust strong {
+      color: var(--white);
+    }
+
+    /* Controls */
+    .store-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: 28px 0 24px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      background: var(--navy-light);
+      color: var(--muted);
+      border: 1px solid var(--navy-border);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--white);
+      border-color: var(--muted);
+    }
+
+    .tab-btn.active {
+      background: var(--green);
+      color: var(--navy);
+      border-color: var(--green);
+      font-weight: 700;
+    }
+
+    .search-input {
+      max-width: 100%;
+    }
+
+    /* Product Cards */
+    .product-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      padding-bottom: 64px;
+    }
+
+    .product-card {
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .product-card:hover {
+      border-color: rgba(46, 208, 102, 0.5);
+    }
+
+    .product-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stock-pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .stock-pill.in {
+      color: var(--green);
+    }
+
+    .product-card h3 {
+      font-size: 1.08rem;
+      line-height: 1.3;
+    }
+
+    .product-card p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      flex: 1;
+    }
+
+    .product-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--navy-border);
+    }
+
+    .product-price {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--white);
+    }
+
+    .product-price small {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      background: var(--navy-light);
+      border: 1px dashed var(--navy-border);
+      border-radius: var(--radius);
+    }
+
+    /* Checkout Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 13, 33, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: var(--white);
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--navy);
+      border: 1px solid var(--navy-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+    }
+
+    .summary-row strong {
+      color: var(--green);
+      font-size: 1.15rem;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #E2E8F0;
+    }
+
+    .secure-note {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .product-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .store-header-card {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .store-controls {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .search-input {
+        max-width: 280px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .product-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" aria-label="KudiDey Home">
+        <img src="assets/logo-icon.png" alt="KudiDey logo mark" class="brand-img" />
+        <span>Kudi<span class="accent">Dey</span></span>
+      </a>
+
+      <div class="nav-actions">
+        <a href="index.html#pricing" class="btn btn-outline btn-sm">Open Your Store</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Seller Store Header -->
+  <section class="store-hero">
+    <div class="container">
+      <div class="store-header-card">
+        <div class="store-identity">
+          <div id="store-avatar" class="store-avatar">K</div>
+          <div>
+            <div class="store-title-row">
+              <h1 id="store-name">@demo</h1>
+              <span class="verified-pill">Verified Seller</span>
+            </div>
+            <p class="store-sub">Instant delivery · Pay securely with Paystack — no account needed</p>
+          </div>
+        </div>
+
+        <div class="store-trust">
+          <div><strong>Auto</strong> fulfillment</div>
+          <div><strong>Instant</strong> receipt</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Catalog -->
+  <main class="container">
+    <div class="store-controls">
+      <div class="tabs" role="tablist" aria-label="Product categories">
+        <button class="tab-btn active" data-filter="all">All Services</button>
+        <button class="tab-btn" data-filter="accounts">Accounts</button>
+        <button class="tab-btn" data-filter="otp">OTP Numbers</button>
+        <button class="tab-btn" data-filter="smm">SMM Services</button>
+      </div>
+
+      <input
+        type="search"
+        id="search-input"
+        class="input search-input"
+        placeholder="Search Instagram, USA OTP, likes..."
+      />
+    </div>
+
+    <div id="product-grid" class="product-grid"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <img src="assets/logo-dark.png" alt="KudiDey — powered by NIKOFY" class="footer-logo" />
+      <div>&copy; 2027 KudiDey. All rights reserved.</div>
+    </div>
+  </footer>
+
+  <!-- Guest Checkout Modal -->
+  <div id="checkout-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">Complete Your Order</h3>
+          <p id="modal-product-name" style="color: var(--muted); font-size: 0.88rem; margin-top: 2px;"></p>
+        </div>
+        <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="summary-row">
+        <span>Total to pay</span>
+        <strong id="modal-price">₦0</strong>
+      </div>
+
+      <form id="checkout-form">
+        <div class="form-group">
+          <label for="buyer-email">Email Address (for delivery &amp; receipt)</label>
+          <input type="email" id="buyer-email" class="input" placeholder="you@example.com" required />
+        </div>
+
+        <div class="form-group" id="smm-link-group" style="display: none;">
+          <label for="target-link">Post or Profile Link / Username</label>
+          <input type="text" id="target-link" class="input" placeholder="https://instagram.com/yourhandle" />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="pay-btn">Pay with Paystack</button>
+        <div id="checkout-msg" class="form-msg"></div>
+        <p class="secure-note">Secured by Paystack · Delivered immediately after payment</p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Read seller handle from URL: store.html?seller=username
+    const params = new URLSearchParams(window.location.search);
+    const sellerHandle = (params.get("seller") || "demo").replace(/^@/, "").toLowerCase();
+    document.getElementById("store-name").textContent = `@${sellerHandle}`;
+    document.getElementById("store-avatar").textContent = sellerHandle.charAt(0).toUpperCase();
+    document.title = `@${sellerHandle} — KudiDey Store`;
+
+    // Sample catalog (will be replaced by GET /api/store/:username)
+    // Prices shown here already include KudiDey base + seller markup
+    const products = [
+      {
+        id: "acc-ig-1",
+        type: "accounts",
+        tag: "Account",
+        name: "Aged Instagram Account",
+        description: "Verified email included. Ready for immediate login and creator/business use.",
+        price: 7200,
+        stock: "12 in stock"
+      },
+      {
+        id: "acc-tt-1",
+        type: "accounts",
+        tag: "Account",
+        name: "TikTok Account (Clean)",
+        description: "Fresh verified TikTok profile with email access included.",
+        price: 6000,
+        stock: "18 in stock"
+      },
+      {
+        id: "acc-fb-1",
+        type: "accounts",
+        tag: "Account",
+        name: "Aged Facebook Account",
+        description: "Established account suitable for page management and daily use.",
+        price: 8400,
+        stock: "7 in stock"
+      },
+      {
+        id: "acc-gm-1",
+        type: "accounts",
+        tag: "Account",
+        name: "Verified Gmail Account",
+        description: "Clean Google account with full recovery handover.",
+        price: 2400,
+        stock: "35 in stock"
+      },
+      {
+        id: "otp-ng-1",
+        type: "otp",
+        tag: "OTP",
+        name: "Nigeria (+234) OTP Number",
+        description: "One-time SMS verification code delivered instantly for supported apps.",
+        price: 900,
+        stock: "Available"
+      },
+      {
+        id: "otp-us-1",
+        type: "otp",
+        tag: "OTP",
+        name: "USA (+1) OTP Number",
+        description: "Reliable US virtual number for instant SMS verification.",
+        price: 1500,
+        stock: "Available"
+      },
+      {
+        id: "otp-uk-1",
+        type: "otp",
+        tag: "OTP",
+        name: "UK (+44) OTP Number",
+        description: "Fast UK SMS verification code delivered in seconds.",
+        price: 1400,
+        stock: "Available"
+      },
+      {
+        id: "smm-ig-1",
+        type: "smm",
+        tag: "SMM",
+        name: "1,000 Instagram Followers",
+        description: "High-quality boost delivered smoothly. Paste your profile link at checkout.",
+        price: 2200,
+        stock: "Instant start"
+      },
+      {
+        id: "smm-tt-1",
+        type: "smm",
+        tag: "SMM",
+        name: "5,000 TikTok Views",
+        description: "Quick video view delivery to boost reach and engagement.",
+        price: 1200,
+        stock: "Instant start"
+      }
+    ];
+
+    const grid = document.getElementById("product-grid");
+    const searchInput = document.getElementById("search-input");
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    let activeFilter = "all";
+    let selectedProduct = null;
+
+    function formatNaira(amount) {
+      return `₦${Number(amount).toLocaleString("en-NG")}`;
+    }
+
+    function renderProducts() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = products.filter((p) => {
+        const matchesType = activeFilter === "all" || p.type === activeFilter;
+        const matchesQuery =
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.tag.toLowerCase().includes(q);
+        return matchesType && matchesQuery;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty-state">No services match your search. Try another keyword or category.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map(
+          (p) => `
+          <article class="product-card">
+            <div class="product-top">
+              <span class="service-tag ${p.type === "accounts" ? "gold" : ""}" style="margin-bottom:0;">${p.tag}</span>
+              <span class="stock-pill in">● ${p.stock}</span>
+            </div>
+            <h3>${p.name}</h3>
+            <p>${p.description}</p>
+            <div class="product-bottom">
+              <div class="product-price">
+                ${formatNaira(p.price)}
+                <small>All fees included</small>
+              </div>
+              <button class="btn btn-primary btn-sm buy-btn" data-id="${p.id}">Buy Now</button>
+            </div>
+          </article>
+        `
+        )
+        .join("");
+
+      document.querySelectorAll(".buy-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = products.find((x) => x.id === btn.dataset.id);
+          if (item) openCheckout(item);
+        });
+      });
+    }
+
+    // Tabs
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        renderProducts();
+      });
+    });
+
+    searchInput.addEventListener("input", renderProducts);
+
+    // Checkout Modal
+    const modal = document.getElementById("checkout-modal");
+    const modalClose = document.getElementById("modal-close");
+    const smmGroup = document.getElementById("smm-link-group");
+    const targetLink = document.getElementById("target-link");
+    const checkoutMsg = document.getElementById("checkout-msg");
+
+    function openCheckout(product) {
+      selectedProduct = product;
+      document.getElementById("modal-product-name").textContent = product.name;
+      document.getElementById("modal-price").textContent = formatNaira(product.price);
+      checkoutMsg.textContent = "";
+      checkoutMsg.className = "form-msg";
+
+      if (product.type === "smm") {
+        smmGroup.style.display = "block";
+        targetLink.required = true;
+      } else {
+        smmGroup.style.display = "none";
+        targetLink.required = false;
+        targetLink.value = "";
+      }
+
+      modal.classList.add("open");
+    }
+
+    function closeCheckout() {
+      modal.classList.remove("open");
+      selectedProduct = null;
+    }
+
+    modalClose.addEventListener("click", closeCheckout);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeCheckout();
+    });
+
+    document.getElementById("checkout-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!selectedProduct) return;
+      const email = document.getElementById("buyer-email").value.trim();
+      checkoutMsg.textContent = `Demo checkout ready for ${selectedProduct.name} (${formatNaira(selectedProduct.price)}) to ${email}. Connect /api/buy to trigger Paystack.`;
+      checkoutMsg.className = "form-msg success";
+    });
+
+    renderProducts();
+  </script>
+</body>
+</html>
