@@ -1,12 +1,12 @@
--- KudiDey Database Schema (Supabase / PostgreSQL)
--- Run in Supabase SQL Editor
+-- KudiDey Database Schema (Render PostgreSQL)
+-- Run in Render Postgres SQL console or via psql
 
 create extension if not exists "pgcrypto";
 
 -- 1. Users (Sellers & Admins)
 create table if not exists public.users (
   id uuid primary key default gen_random_uuid(),
-  auth_user_id uuid unique,
+  password_hash text,
   name text not null,
   email text not null unique,
   phone text,
@@ -121,19 +121,6 @@ create table if not exists public.waitlist (
   created_at timestamptz not null default now()
 );
 
--- Enable Row Level Security
-alter table public.users enable row level security;
-alter table public.otp_codes enable row level security;
-alter table public.products enable row level security;
-alter table public.subscriptions enable row level security;
-alter table public.orders enable row level security;
-alter table public.payouts enable row level security;
-alter table public.waitlist enable row level security;
-
--- Lock down direct anon writes; backend uses service_role key
-create policy "deny_direct_products_select" on public.products
-  for select using (false);
-
 -- Atomic RPC: Record fulfilled order & credit seller balance once
 create or replace function public.record_order_and_credit_seller(
   p_seller_id uuid,
@@ -149,7 +136,6 @@ create or replace function public.record_order_and_credit_seller(
   p_status text default 'delivered'
 ) returns uuid
 language plpgsql
-security definer
 as $$
 declare
   v_order_id uuid;
@@ -194,7 +180,6 @@ create or replace function public.request_payout(
   p_amount numeric
 ) returns public.payouts
 language plpgsql
-security definer
 as $$
 declare
   v_payout public.payouts;
