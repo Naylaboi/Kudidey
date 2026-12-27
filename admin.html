@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — KudiDey</title>
+  <meta name="description" content="Manage KudiDey suppliers, base pricing, seller accounts, profit margins, and weekly payouts." />
+  <link rel="icon" type="image/png" href="assets/logo-icon.png" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .admin-wrap {
+      padding: 36px 0 64px;
+    }
+
+    .admin-header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .admin-header h1 {
+      font-size: 1.7rem;
+      letter-spacing: -0.02em;
+    }
+
+    .admin-sub {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+    }
+
+    .kpi-value.green {
+      color: var(--green);
+    }
+
+    .kpi-value.gold {
+      color: var(--gold);
+    }
+
+    .admin-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 20px;
+      padding-bottom: 4px;
+    }
+
+    .tab-btn {
+      background: var(--navy-light);
+      color: var(--muted);
+      border: 1px solid var(--navy-border);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--green);
+      color: var(--navy);
+      border-color: var(--green);
+      font-weight: 700;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .panel-card {
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .table-wrap {
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 13px 15px;
+      text-align: left;
+      border-bottom: 1px solid var(--navy-border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pill {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .pill.ok {
+      background: rgba(46, 208, 102, 0.16);
+      color: var(--green);
+    }
+
+    .pill.warn {
+      background: rgba(255, 193, 7, 0.16);
+      color: var(--gold);
+    }
+
+    .pill.bad {
+      background: rgba(239, 68, 68, 0.18);
+      color: #FCA5A5;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .form-grid {
+        grid-template-columns: repeat(5, 1fr);
+        align-items: end;
+      }
+      .admin-header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" aria-label="KudiDey Home">
+        <img src="assets/logo-icon.png" alt="KudiDey logo mark" class="brand-img" />
+        <span>Kudi<span class="accent">Dey</span></span>
+      </a>
+
+      <div class="nav-actions">
+        <a href="app.html" class="btn btn-outline btn-sm">Seller View</a>
+        <a href="store.html?seller=demo" class="btn btn-outline btn-sm">Store Preview</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-wrap">
+    <div class="admin-header">
+      <div>
+        <h1>KudiDey Admin Control</h1>
+        <p class="admin-sub">Supplier costs are admin-only. Account sales enforce a ₦2,000 minimum KudiDey margin.</p>
+      </div>
+      <span class="pill ok">NIKOFY Admin</span>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Active Sellers</div>
+        <div id="adm-sellers" class="kpi-value">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Orders Processed</div>
+        <div id="adm-orders" class="kpi-value">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">KudiDey Net Profit</div>
+        <div id="adm-profit" class="kpi-value green">₦0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pending Payouts</div>
+        <div id="adm-pending-payouts" class="kpi-value gold">₦0</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="admin-tabs" role="tablist">
+      <button class="tab-btn active" data-panel="panel-payouts">Payout Approvals</button>
+      <button class="tab-btn" data-panel="panel-products">Products &amp; Margins</button>
+      <button class="tab-btn" data-panel="panel-users">Sellers &amp; Bans</button>
+    </div>
+
+    <!-- Payouts Panel -->
+    <div id="panel-payouts" class="panel active">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Payout ID</th>
+              <th>Seller</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adm-payouts-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Products & Pricing Panel -->
+    <div id="panel-products" class="panel">
+      <div class="panel-card">
+        <h3>Add / Update Product Pricing</h3>
+        <form id="product-form" class="form-grid">
+          <div class="form-group">
+            <label for="prod-name">Name</label>
+            <input type="text" id="prod-name" class="input" placeholder="Aged IG Account" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-type">Type</label>
+            <select id="prod-type" class="input">
+              <option value="accounts">accounts</option>
+              <option value="otp">otp</option>
+              <option value="smm">smm</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prod-supplier">Supplier Price (₦)</label>
+            <input type="number" id="prod-supplier" class="input" min="0" placeholder="4000" required />
+          </div>
+          <div class="form-group">
+            <label for="prod-base">KudiDey Base (₦)</label>
+            <input type="number" id="prod-base" class="input" min="0" placeholder="6000" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Save Product</button>
+        </form>
+        <div id="prod-msg" class="form-msg"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Type</th>
+              <th>Supplier (Admin)</th>
+              <th>Base Price</th>
+              <th>KudiDey Margin</th>
+              <th>Rule Check</th>
+            </tr>
+          </thead>
+          <tbody id="adm-products-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Users Panel -->
+    <div id="panel-users" class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Seller</th>
+              <th>Plan</th>
+              <th>Subscription</th>
+              <th>Balance</th>
+              <th>Moderation</th>
+            </tr>
+          </thead>
+          <tbody id="adm-users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <img src="assets/logo-dark.png" alt="KudiDey — powered by NIKOFY" class="footer-logo" />
+      <div>&copy; 2027 KudiDey. All rights reserved.</div>
+    </div>
+  </footer>
+
+  <script>
+    const MIN_ACCOUNT_MARGIN = 2000;
+
+    const adminState = {
+      ordersCount: 142,
+      kudideyProfit: 386500,
+      payouts: [
+        { id: "PO-308", seller: "@naylaboi", amount: 15800, status: "pending" },
+        { id: "PO-309", seller: "@kudihub", amount: 24500, status: "pending" },
+        { id: "PO-301", seller: "@naylaboi", amount: 20000, status: "paid" }
+      ],
+      products: [
+        { name: "Aged Instagram Account", type: "accounts", supplier: 4000, base: 6000 },
+        { name: "Aged Facebook Account", type: "accounts", supplier: 5000, base: 7200 },
+        { name: "USA (+1) OTP Number", type: "otp", supplier: 900, base: 1300 },
+        { name: "1,000 Instagram Followers", type: "smm", supplier: 1200, base: 1800 }
+      ],
+      users: [
+        { handle: "naylaboi", plan: "Pro", sub: "active", balance: 28400, banned: false },
+        { handle: "kudihub", plan: "Starter", sub: "active", balance: 24500, banned: false },
+        { handle: "spamstore", plan: "Starter", sub: "paused", balance: 0, banned: true }
+      ]
+    };
+
+    const formatNaira = (n) => `₦${Number(n).toLocaleString("en-NG")}`;
+
+    function renderAdmin() {
+      const pendingSum = adminState.payouts
+        .filter((p) => p.status === "pending")
+        .reduce((sum, p) => sum + p.amount, 0);
+
+      const activeSellers = adminState.users.filter((u) => !u.banned).length;
+
+      document.getElementById("adm-sellers").textContent = activeSellers;
+      document.getElementById("adm-orders").textContent = adminState.ordersCount;
+      document.getElementById("adm-profit").textContent = formatNaira(adminState.kudideyProfit);
+      document.getElementById("adm-pending-payouts").textContent = formatNaira(pendingSum);
+
+      // Payouts table
+      document.getElementById("adm-payouts-tbody").innerHTML = adminState.payouts
+        .map((p, idx) => {
+          const pillClass = p.status === "paid" ? "ok" : p.status === "rejected" ? "bad" : "warn";
+          const actions =
+            p.status === "pending"
+              ? `
+                <div class="action-row">
+                  <button class="btn btn-primary btn-sm" onclick="decidePayout(${idx}, 'paid')">Approve</button>
+                  <button class="btn btn-outline btn-sm" onclick="decidePayout(${idx}, 'rejected')">Reject</button>
+                </div>
+              `
+              : `<span style="color: var(--muted);">—</span>`;
+          return `
+            <tr>
+              <td>${p.id}</td>
+              <td>${p.seller}</td>
+              <td>${formatNaira(p.amount)}</td>
+              <td><span class="pill ${pillClass}">${p.status}</span></td>
+              <td>${actions}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      // Products table
+      document.getElementById("adm-products-tbody").innerHTML = adminState.products
+        .map((pr) => {
+          const margin = pr.base - pr.supplier;
+          const validAccount = pr.type !== "accounts" || margin >= MIN_ACCOUNT_MARGIN;
+          return `
+            <tr>
+              <td>${pr.name}</td>
+              <td>${pr.type}</td>
+              <td>${formatNaira(pr.supplier)}</td>
+              <td><strong>${formatNaira(pr.base)}</strong></td>
+              <td style="color: ${validAccount ? "var(--green)" : "var(--gold)"};">${formatNaira(margin)}</td>
+              <td><span class="pill ${validAccount ? "ok" : "warn"}">${validAccount ? "OK" : "Below ₦2k"}</span></td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      // Users table
+      document.getElementById("adm-users-tbody").innerHTML = adminState.users
+        .map((u, idx) => `
+          <tr>
+            <td>@${u.handle}</td>
+            <td>${u.plan}</td>
+            <td><span class="pill ${u.banned ? "bad" : u.sub === "active" ? "ok" : "warn"}">${u.banned ? "banned" : u.sub}</span></td>
+            <td>${formatNaira(u.balance)}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="toggleBan(${idx})">
+                ${u.banned ? "Unban" : "Ban Seller"}
+              </button>
+            </td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    window.decidePayout = (idx, decision) => {
+      adminState.payouts[idx].status = decision;
+      renderAdmin();
+    };
+
+    window.toggleBan = (idx) => {
+      adminState.users[idx].banned = !adminState.users[idx].banned;
+      renderAdmin();
+    };
+
+    document.getElementById("product-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("prod-name").value.trim();
+      const type = document.getElementById("prod-type").value;
+      const supplier = Number(document.getElementById("prod-supplier").value);
+      const base = Number(document.getElementById("prod-base").value);
+      const msg = document.getElementById("prod-msg");
+
+      if (type === "accounts" && base - supplier < MIN_ACCOUNT_MARGIN) {
+        msg.textContent = `Accounts require at least ₦${MIN_ACCOUNT_MARGIN.toLocaleString("en-NG")} margin above supplier cost.`;
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      adminState.products.unshift({ name, type, supplier, base });
+      e.target.reset();
+      msg.textContent = `Saved "${name}" to catalog.`;
+      msg.className = "form-msg success";
+      msg.style.color = "";
+      renderAdmin();
+    });
+
+    // Tabs
+    document.querySelectorAll(".admin-tabs .tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".admin-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.panel).classList.add("active");
+      });
+    });
+
+    renderAdmin();
+  </script>
+</body>
+</html>
