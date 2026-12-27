@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seller Dashboard — KudiDey</title>
-  <meta name="description" content="Manage your KudiDey store link, subscription, profit margins, orders, and weekly Paystack payouts." />
+  <meta name="description" content="Sign up, verify OTP, pick your plan, generate your store link, and manage weekly Paystack payouts on KudiDey." />
   <link rel="icon" type="image/png" href="assets/logo-icon.png" />
   <link rel="stylesheet" href="style.css" />
   <style>
@@ -13,8 +13,8 @@
     }
 
     .auth-card {
-      max-width: 440px;
-      margin: 36px auto;
+      max-width: 480px;
+      margin: 28px auto;
       background: var(--navy-light);
       border: 1px solid var(--navy-border);
       border-radius: var(--radius);
@@ -29,7 +29,107 @@
     .auth-card p {
       color: var(--muted);
       font-size: 0.92rem;
+      margin-bottom: 18px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--navy);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--navy-border);
       margin-bottom: 20px;
+    }
+
+    .auth-tab {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: var(--green);
+      color: var(--navy);
+    }
+
+    .stepper {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .step-pill {
+      flex: 1;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--navy);
+      border: 1px solid var(--navy-border);
+      font-weight: 700;
+    }
+
+    .step-pill.active {
+      color: var(--navy);
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .step-pill.done {
+      color: var(--green);
+      border-color: rgba(46, 208, 102, 0.45);
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .plan-option {
+      background: var(--navy);
+      border: 1px solid var(--navy-border);
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--white);
+    }
+
+    .plan-option.selected {
+      border-color: var(--green);
+      box-shadow: 0 0 0 1px var(--green);
+    }
+
+    .plan-option-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .plan-option-price {
+      color: var(--green);
+    }
+
+    .otp-hint {
+      background: rgba(46, 208, 102, 0.1);
+      border: 1px solid rgba(46, 208, 102, 0.35);
+      color: #D1FAE5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
     }
 
     .form-group {
@@ -238,6 +338,13 @@
       display: flex;
     }
 
+    .inline-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
     @media (min-width: 640px) {
       .kpi-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -286,23 +393,122 @@
   </header>
 
   <main class="container dash-wrap">
-    <!-- Auth / Preview Gate -->
+    <!-- Auth / Onboarding View -->
     <section id="auth-view" class="auth-card">
-      <h1>Seller Dashboard</h1>
-      <p>Sign in to manage your store link, markup tier, orders, and weekly payouts.</p>
+      <h1>KudiDey Sellers</h1>
+      <p>Create your account, verify via email OTP, pick a plan, and generate your store link.</p>
 
-      <form id="login-form">
-        <div class="form-group">
-          <label for="login-email">Email</label>
-          <input type="email" id="login-email" class="input" value="seller@kudidey.com" required />
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="signup">Sign Up</button>
+        <button type="button" class="auth-tab" data-auth-tab="login">Log In</button>
+      </div>
+
+      <!-- SIGN UP FLOW -->
+      <div id="signup-flow">
+        <div class="stepper">
+          <div id="step-pill-1" class="step-pill active">1. Details</div>
+          <div id="step-pill-2" class="step-pill">2. Email OTP</div>
+          <div id="step-pill-3" class="step-pill">3. Plan &amp; Link</div>
         </div>
-        <div class="form-group">
-          <label for="login-handle">Store Username</label>
-          <input type="text" id="login-handle" class="input" value="naylaboi" required />
+
+        <!-- Step 1: Details -->
+        <form id="signup-details-form">
+          <div class="form-group">
+            <label for="su-name">Full Name</label>
+            <input type="text" id="su-name" class="input" placeholder="Nelson Ikenna" required />
+          </div>
+          <div class="form-group">
+            <label for="su-username">Store Username</label>
+            <input type="text" id="su-username" class="input" placeholder="naylaboi" pattern="[a-zA-Z0-9_]{3,20}" required />
+          </div>
+          <div class="form-group">
+            <label for="su-email">Email Address</label>
+            <input type="email" id="su-email" class="input" placeholder="you@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="su-phone">Phone Number</label>
+            <input type="tel" id="su-phone" class="input" placeholder="+234 800 000 0000" required />
+          </div>
+          <div class="form-group">
+            <label for="su-password">Password</label>
+            <input type="password" id="su-password" class="input" minlength="6" placeholder="Create a password" required />
+          </div>
+          <div class="form-group">
+            <label for="su-confirm">Confirm Password</label>
+            <input type="password" id="su-confirm" class="input" minlength="6" placeholder="Confirm your password" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Send Verification OTP</button>
+        </form>
+
+        <!-- Step 2: Email OTP Verification -->
+        <form id="signup-otp-form" style="display: none;">
+          <div id="signup-otp-hint" class="otp-hint"></div>
+          <div class="form-group">
+            <label for="su-otp-code">6-Digit Email OTP</label>
+            <input type="text" id="su-otp-code" class="input" maxlength="6" pattern="[0-9]{6}" placeholder="123456" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Verify Email &amp; Continue</button>
+          <div class="inline-actions">
+            <button type="button" id="resend-signup-otp" class="btn btn-outline btn-sm">Resend OTP</button>
+            <button type="button" id="back-to-details" class="btn btn-outline btn-sm">Edit Details</button>
+          </div>
+        </form>
+
+        <!-- Step 3: Pick Plan & Generate Store Link -->
+        <div id="signup-plan-step" style="display: none;">
+          <div class="plan-grid">
+            <button type="button" class="plan-option selected" data-plan="starter">
+              <div class="plan-option-top">
+                <span>Starter Plan</span>
+                <span class="plan-option-price">₦3,500 / mo</span>
+              </div>
+              <div style="font-size: 0.85rem; color: var(--muted);">OTP, SMM &amp; Accounts · 20% markup · kudidey.com/@username</div>
+            </button>
+            <button type="button" class="plan-option" data-plan="pro">
+              <div class="plan-option-top">
+                <span>Pro Plan</span>
+                <span class="plan-option-price">₦5,500 / mo</span>
+              </div>
+              <div style="font-size: 0.85rem; color: var(--muted);">Everything in Starter · 25% markup · Custom link &amp; analytics</div>
+            </button>
+          </div>
+          <button type="button" id="activate-plan-btn" class="btn btn-primary btn-block">
+            Pay with Paystack &amp; Generate Store Link
+          </button>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">Enter Seller Dashboard</button>
-      </form>
-      <div id="login-msg" class="form-msg"></div>
+
+        <div id="signup-msg" class="form-msg"></div>
+      </div>
+
+      <!-- LOG IN FLOW (Username/Email + Password -> Email OTP) -->
+      <div id="login-flow" style="display: none;">
+        <form id="login-credentials-form">
+          <div class="form-group">
+            <label for="li-identifier">Username or Email Address</label>
+            <input type="text" id="li-identifier" class="input" placeholder="naylaboi or you@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="li-password">Password</label>
+            <input type="password" id="li-password" class="input" placeholder="Enter your password" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Continue &amp; Send Login OTP</button>
+        </form>
+
+        <form id="login-otp-form" style="display: none;">
+          <div id="login-otp-hint" class="otp-hint"></div>
+          <div class="form-group">
+            <label for="li-otp-code">6-Digit Email OTP</label>
+            <input type="text" id="li-otp-code" class="input" maxlength="6" pattern="[0-9]{6}" placeholder="123456" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Verify OTP &amp; Enter Dashboard</button>
+          <div class="inline-actions">
+            <button type="button" id="resend-login-otp" class="btn btn-outline btn-sm">Resend OTP</button>
+            <button type="button" id="back-to-login" class="btn btn-outline btn-sm">Back</button>
+          </div>
+        </form>
+
+        <div id="login-msg" class="form-msg"></div>
+      </div>
     </section>
 
     <!-- Dashboard View -->
@@ -330,8 +536,9 @@
       <!-- Store Link Bar -->
       <div class="store-bar">
         <div>
-          <div style="font-size: 0.8rem; color: var(--muted);">Your Public Storefront</div>
+          <div style="font-size: 0.8rem; color: var(--muted);">Your Generated Store Link</div>
           <div id="store-url-display" class="store-link-text"></div>
+          <div id="store-brand-url" style="font-size: 0.78rem; color: var(--muted); margin-top: 2px;"></div>
         </div>
         <div class="store-bar-actions">
           <button id="copy-link-btn" class="btn btn-primary btn-sm">Copy Link</button>
@@ -442,41 +649,310 @@
   </footer>
 
   <script>
-    // Demo seller state (will hydrate from GET /api/me + GET /api/products)
-    const state = {
-      loggedIn: false,
-      username: "naylaboi",
-      plan: "pro", // 'starter' | 'pro'
-      subscriptionStatus: "active", // 'active' | 'paused'
-      balance: 28400,
-      totalProfit: 64200,
-      ordersCount: 19,
-      orders: [
-        { id: "KD-9041", item: "Aged Instagram Account", paid: 7500, profit: 1500, status: "Delivered" },
-        { id: "KD-9038", item: "USA (+1) OTP Number", paid: 1500, profit: 300, status: "Delivered" },
-        { id: "KD-9032", item: "1,000 Instagram Followers", paid: 2500, profit: 500, status: "In Progress" }
-      ],
-      payouts: [
-        { id: "PO-301", amount: 20000, status: "paid", date: "Dec 18, 2026" },
-        { id: "PO-308", amount: 15800, status: "pending", date: "Dec 25, 2026" }
-      ],
-      baseProducts: [
-        { name: "Aged Instagram Account", type: "Accounts", base: 6000 },
-        { name: "TikTok Account (Clean)", type: "Accounts", base: 5000 },
-        { name: "Nigeria (+234) OTP Number", type: "OTP", base: 750 },
-        { name: "1,000 Instagram Followers", type: "SMM", base: 1800 }
-      ]
-    };
+    const STORAGE_KEY = "kudidey_seller_accounts_v1";
+    const SESSION_KEY = "kudidey_active_seller_v1";
+
+    function loadAccounts() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveAccounts(accounts) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+    }
+
+    function createDefaultAccount(username, email, name, phone, password) {
+      return {
+        name: name || "Demo Seller",
+        username,
+        email: email.toLowerCase(),
+        phone: phone || "",
+        password,
+        emailVerified: true,
+        plan: "pro",
+        subscriptionStatus: "active",
+        balance: 28400,
+        totalProfit: 64200,
+        ordersCount: 19,
+        orders: [
+          { id: "KD-9041", item: "Aged Instagram Account", paid: 7500, profit: 1500, status: "Delivered" },
+          { id: "KD-9038", item: "USA (+1) OTP Number", paid: 1500, profit: 300, status: "Delivered" },
+          { id: "KD-9032", item: "1,000 Instagram Followers", paid: 2500, profit: 500, status: "In Progress" }
+        ],
+        payouts: [
+          { id: "PO-301", amount: 20000, status: "paid", date: "Dec 18, 2026" },
+          { id: "PO-308", amount: 15800, status: "pending", date: "Dec 25, 2026" }
+        ]
+      };
+    }
+
+    // Seed a demo seller for quick testing if empty
+    const accounts = loadAccounts();
+    if (!accounts.naylaboi) {
+      accounts.naylaboi = createDefaultAccount("naylaboi", "seller@kudidey.com", "Naylaboi", "+2348000000000", "kudidey123");
+      saveAccounts(accounts);
+    }
+
+    const baseProducts = [
+      { name: "Aged Instagram Account", type: "Accounts", base: 6000 },
+      { name: "TikTok Account (Clean)", type: "Accounts", base: 5000 },
+      { name: "Nigeria (+234) OTP Number", type: "OTP", base: 750 },
+      { name: "1,000 Instagram Followers", type: "SMM", base: 1800 }
+    ];
+
+    let activeSeller = null;
+    let pendingSignup = null;
+    let pendingLogin = null;
+    let selectedPlan = "starter";
 
     const formatNaira = (n) => `₦${Number(n).toLocaleString("en-NG")}`;
-    const markupRate = () => (state.plan === "pro" ? 0.25 : 0.20);
+    const genOtp = () => String(Math.floor(100000 + Math.random() * 900000));
+    const maskEmail = (email) => {
+      const [user, domain] = email.split("@");
+      if (!user || !domain) return email;
+      return `${user.slice(0, 2)}***@${domain}`;
+    };
+
+    // Auth tab switching
+    document.querySelectorAll(".auth-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".auth-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const mode = tab.dataset.authTab;
+        document.getElementById("signup-flow").style.display = mode === "signup" ? "block" : "none";
+        document.getElementById("login-flow").style.display = mode === "login" ? "block" : "none";
+        document.getElementById("signup-msg").textContent = "";
+        document.getElementById("login-msg").textContent = "";
+      });
+    });
+
+    function setSignupStep(step) {
+      document.getElementById("signup-details-form").style.display = step === 1 ? "block" : "none";
+      document.getElementById("signup-otp-form").style.display = step === 2 ? "block" : "none";
+      document.getElementById("signup-plan-step").style.display = step === 3 ? "block" : "none";
+
+      [1, 2, 3].forEach((n) => {
+        const pill = document.getElementById(`step-pill-${n}`);
+        pill.classList.remove("active", "done");
+        if (n < step) pill.classList.add("done");
+        if (n === step) pill.classList.add("active");
+      });
+    }
+
+    // Sign Up Step 1: Details -> Send OTP
+    document.getElementById("signup-details-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("signup-msg");
+      const name = document.getElementById("su-name").value.trim();
+      const username = document.getElementById("su-username").value.trim().replace(/^@/, "").toLowerCase();
+      const email = document.getElementById("su-email").value.trim().toLowerCase();
+      const phone = document.getElementById("su-phone").value.trim();
+      const password = document.getElementById("su-password").value;
+      const confirm = document.getElementById("su-confirm").value;
+
+      if (password !== confirm) {
+        msg.textContent = "Passwords do not match.";
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      const currentAccounts = loadAccounts();
+      if (currentAccounts[username]) {
+        msg.textContent = `Username @${username} is already taken.`;
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      const emailExists = Object.values(currentAccounts).some((u) => u.email === email);
+      if (emailExists) {
+        msg.textContent = "An account with that email already exists. Try logging in.";
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      const otp = genOtp();
+      pendingSignup = { name, username, email, phone, password, otp, expiresAt: Date.now() + 10 * 60 * 1000 };
+      document.getElementById("signup-otp-hint").innerHTML =
+        `OTP sent to <strong>${maskEmail(email)}</strong>. (Preview code: <strong>${otp}</strong>)`;
+      msg.textContent = "";
+      setSignupStep(2);
+    });
+
+    document.getElementById("resend-signup-otp").addEventListener("click", () => {
+      if (!pendingSignup) return;
+      pendingSignup.otp = genOtp();
+      pendingSignup.expiresAt = Date.now() + 10 * 60 * 1000;
+      document.getElementById("signup-otp-hint").innerHTML =
+        `New OTP sent to <strong>${maskEmail(pendingSignup.email)}</strong>. (Preview code: <strong>${pendingSignup.otp}</strong>)`;
+    });
+
+    document.getElementById("back-to-details").addEventListener("click", () => setSignupStep(1));
+
+    // Sign Up Step 2: Verify Email OTP -> Choose Plan
+    document.getElementById("signup-otp-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("signup-msg");
+      const code = document.getElementById("su-otp-code").value.trim();
+
+      if (!pendingSignup || Date.now() > pendingSignup.expiresAt) {
+        msg.textContent = "OTP expired. Please resend a new code.";
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      if (code !== pendingSignup.otp) {
+        msg.textContent = "Invalid OTP code. Check your email and try again.";
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      msg.textContent = "Email verified! Now select your seller plan to generate your store link.";
+      msg.className = "form-msg success";
+      msg.style.color = "";
+      setSignupStep(3);
+    });
+
+    // Plan selection
+    document.querySelectorAll(".plan-option").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".plan-option").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedPlan = btn.dataset.plan;
+      });
+    });
+
+    // Sign Up Step 3: Pay Plan & Generate Store Link
+    document.getElementById("activate-plan-btn").addEventListener("click", () => {
+      if (!pendingSignup) return;
+      const currentAccounts = loadAccounts();
+      const newAccount = createDefaultAccount(
+        pendingSignup.username,
+        pendingSignup.email,
+        pendingSignup.name,
+        pendingSignup.phone,
+        pendingSignup.password
+      );
+      newAccount.plan = selectedPlan;
+      newAccount.subscriptionStatus = "active";
+      newAccount.balance = 0;
+      newAccount.totalProfit = 0;
+      newAccount.ordersCount = 0;
+      newAccount.orders = [];
+      newAccount.payouts = [];
+
+      currentAccounts[newAccount.username] = newAccount;
+      saveAccounts(currentAccounts);
+      localStorage.setItem(SESSION_KEY, newAccount.username);
+
+      pendingSignup = null;
+      document.getElementById("signup-details-form").reset();
+      document.getElementById("signup-otp-form").reset();
+      setSignupStep(1);
+      activeSeller = newAccount;
+      renderDashboard();
+    });
+
+    // Log In Step 1: Username/Email + Password -> Send OTP to Owner Email
+    document.getElementById("login-credentials-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("login-msg");
+      const identifier = document.getElementById("li-identifier").value.trim().replace(/^@/, "").toLowerCase();
+      const password = document.getElementById("li-password").value;
+
+      const currentAccounts = loadAccounts();
+      const matched =
+        currentAccounts[identifier] ||
+        Object.values(currentAccounts).find((u) => u.email === identifier);
+
+      if (!matched || matched.password !== password) {
+        msg.textContent = "Invalid username/email or password.";
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      const otp = genOtp();
+      pendingLogin = { username: matched.username, email: matched.email, otp, expiresAt: Date.now() + 10 * 60 * 1000 };
+      document.getElementById("login-otp-hint").innerHTML =
+        `Login OTP sent to <strong>${maskEmail(matched.email)}</strong> for <strong>@${matched.username}</strong>. (Preview code: <strong>${otp}</strong>)`;
+      msg.textContent = "";
+      document.getElementById("login-credentials-form").style.display = "none";
+      document.getElementById("login-otp-form").style.display = "block";
+    });
+
+    document.getElementById("resend-login-otp").addEventListener("click", () => {
+      if (!pendingLogin) return;
+      pendingLogin.otp = genOtp();
+      pendingLogin.expiresAt = Date.now() + 10 * 60 * 1000;
+      document.getElementById("login-otp-hint").innerHTML =
+        `New login OTP sent to <strong>${maskEmail(pendingLogin.email)}</strong>. (Preview code: <strong>${pendingLogin.otp}</strong>)`;
+    });
+
+    document.getElementById("back-to-login").addEventListener("click", () => {
+      pendingLogin = null;
+      document.getElementById("login-otp-form").style.display = "none";
+      document.getElementById("login-credentials-form").style.display = "block";
+    });
+
+    // Log In Step 2: Verify OTP -> Dashboard
+    document.getElementById("login-otp-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("login-msg");
+      const code = document.getElementById("li-otp-code").value.trim();
+
+      if (!pendingLogin || Date.now() > pendingLogin.expiresAt) {
+        msg.textContent = "OTP expired. Please resend a new code.";
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      if (code !== pendingLogin.otp) {
+        msg.textContent = "Incorrect OTP code.";
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      const currentAccounts = loadAccounts();
+      activeSeller = currentAccounts[pendingLogin.username];
+      localStorage.setItem(SESSION_KEY, activeSeller.username);
+      pendingLogin = null;
+      document.getElementById("login-credentials-form").reset();
+      document.getElementById("login-otp-form").reset();
+      document.getElementById("login-otp-form").style.display = "none";
+      document.getElementById("login-credentials-form").style.display = "block";
+      msg.textContent = "";
+      renderDashboard();
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      localStorage.removeItem(SESSION_KEY);
+      activeSeller = null;
+      renderDashboard();
+    });
+
+    function persistActiveSeller() {
+      if (!activeSeller) return;
+      const currentAccounts = loadAccounts();
+      currentAccounts[activeSeller.username] = activeSeller;
+      saveAccounts(currentAccounts);
+    }
 
     function renderDashboard() {
       const authView = document.getElementById("auth-view");
       const dashView = document.getElementById("dashboard-view");
       const navAuth = document.getElementById("nav-auth-actions");
 
-      if (!state.loggedIn) {
+      if (!activeSeller) {
         authView.style.display = "block";
         dashView.style.display = "none";
         navAuth.style.display = "none";
@@ -487,17 +963,18 @@
       dashView.style.display = "block";
       navAuth.style.display = "flex";
 
-      const rate = markupRate();
+      const rate = activeSeller.plan === "pro" ? 0.25 : 0.20;
       const pct = Math.round(rate * 100);
-      const storeUrl = `${window.location.origin}${window.location.pathname.replace(/app\.html$/, "")}store.html?seller=${encodeURIComponent(state.username)}`;
+      const basePath = window.location.pathname.replace(/app\.html$/, "");
+      const storeUrl = `${window.location.origin}${basePath}store.html?seller=${encodeURIComponent(activeSeller.username)}`;
 
-      document.getElementById("seller-heading").textContent = `@${state.username}`;
-      document.getElementById("plan-badge").textContent = `${state.plan === "pro" ? "Pro" : "Starter"} · ${pct}% Markup`;
+      document.getElementById("seller-heading").textContent = `@${activeSeller.username}`;
+      document.getElementById("plan-badge").textContent = `${activeSeller.plan === "pro" ? "Pro" : "Starter"} · ${pct}% Markup`;
       document.getElementById("kpi-markup").textContent = `${pct}%`;
 
       const subBadge = document.getElementById("sub-badge");
       const pausedBanner = document.getElementById("paused-banner");
-      if (state.subscriptionStatus === "active") {
+      if (activeSeller.subscriptionStatus === "active") {
         subBadge.textContent = "Active";
         subBadge.className = "status-pill active";
         pausedBanner.classList.remove("show");
@@ -508,28 +985,31 @@
       }
 
       document.getElementById("store-url-display").textContent = storeUrl;
-      document.getElementById("open-store-btn").href = `store.html?seller=${encodeURIComponent(state.username)}`;
-      document.getElementById("nav-store-link").href = `store.html?seller=${encodeURIComponent(state.username)}`;
+      document.getElementById("store-brand-url").textContent = `Brand handle: kudidey.com/@${activeSeller.username}`;
+      document.getElementById("open-store-btn").href = `store.html?seller=${encodeURIComponent(activeSeller.username)}`;
+      document.getElementById("nav-store-link").href = `store.html?seller=${encodeURIComponent(activeSeller.username)}`;
 
-      document.getElementById("kpi-balance").textContent = formatNaira(state.balance);
-      document.getElementById("kpi-profit").textContent = formatNaira(state.totalProfit);
-      document.getElementById("kpi-orders").textContent = state.ordersCount;
+      document.getElementById("kpi-balance").textContent = formatNaira(activeSeller.balance);
+      document.getElementById("kpi-profit").textContent = formatNaira(activeSeller.totalProfit);
+      document.getElementById("kpi-orders").textContent = activeSeller.ordersCount;
 
-      document.getElementById("orders-tbody").innerHTML = state.orders
-        .map(
-          (o) => `
-          <tr>
-            <td>${o.id}</td>
-            <td>${o.item}</td>
-            <td>${formatNaira(o.paid)}</td>
-            <td style="color: var(--green); font-weight: 700;">+${formatNaira(o.profit)}</td>
-            <td>${o.status}</td>
-          </tr>
-        `
-        )
-        .join("");
+      document.getElementById("orders-tbody").innerHTML = activeSeller.orders.length
+        ? activeSeller.orders
+            .map(
+              (o) => `
+              <tr>
+                <td>${o.id}</td>
+                <td>${o.item}</td>
+                <td>${formatNaira(o.paid)}</td>
+                <td style="color: var(--green); font-weight: 700;">+${formatNaira(o.profit)}</td>
+                <td>${o.status}</td>
+              </tr>
+            `
+            )
+            .join("")
+        : `<tr><td colspan="5" style="color: var(--muted); text-align: center;">No orders yet. Share your store link to get your first buyer.</td></tr>`;
 
-      document.getElementById("catalog-tbody").innerHTML = state.baseProducts
+      document.getElementById("catalog-tbody").innerHTML = baseProducts
         .map((p) => {
           const sell = Math.round(p.base * (1 + rate));
           const profit = sell - p.base;
@@ -545,35 +1025,23 @@
         })
         .join("");
 
-      document.getElementById("payouts-tbody").innerHTML = state.payouts
-        .map(
-          (p) => `
-          <tr>
-            <td>${p.id}</td>
-            <td>${formatNaira(p.amount)}</td>
-            <td><span class="status-pill ${p.status === "paid" ? "active" : "paused"}">${p.status}</span></td>
-            <td>${p.date}</td>
-          </tr>
-        `
-        )
-        .join("");
+      document.getElementById("payouts-tbody").innerHTML = activeSeller.payouts.length
+        ? activeSeller.payouts
+            .map(
+              (p) => `
+              <tr>
+                <td>${p.id}</td>
+                <td>${formatNaira(p.amount)}</td>
+                <td><span class="status-pill ${p.status === "paid" ? "active" : "paused"}">${p.status}</span></td>
+                <td>${p.date}</td>
+              </tr>
+            `
+            )
+            .join("")
+        : `<tr><td colspan="4" style="color: var(--muted); text-align: center;">No payout requests yet.</td></tr>`;
     }
 
-    // Login / Logout
-    document.getElementById("login-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const rawHandle = document.getElementById("login-handle").value.trim().replace(/^@/, "").toLowerCase();
-      state.username = rawHandle || "naylaboi";
-      state.loggedIn = true;
-      renderDashboard();
-    });
-
-    document.getElementById("logout-btn").addEventListener("click", () => {
-      state.loggedIn = false;
-      renderDashboard();
-    });
-
-    // Tabs
+    // Dashboard tabs
     document.querySelectorAll(".dash-tabs .tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".dash-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
@@ -595,49 +1063,63 @@
       }
     });
 
-    // Demo toggles for UI testing
+    // Demo toggles
     document.getElementById("toggle-sub-btn").addEventListener("click", () => {
-      state.subscriptionStatus = state.subscriptionStatus === "active" ? "paused" : "active";
+      if (!activeSeller) return;
+      activeSeller.subscriptionStatus = activeSeller.subscriptionStatus === "active" ? "paused" : "active";
+      persistActiveSeller();
       renderDashboard();
     });
 
     document.getElementById("renew-btn").addEventListener("click", () => {
-      state.subscriptionStatus = "active";
+      if (!activeSeller) return;
+      activeSeller.subscriptionStatus = "active";
+      persistActiveSeller();
       renderDashboard();
     });
 
     document.getElementById("switch-plan-btn").addEventListener("click", () => {
-      state.plan = state.plan === "pro" ? "starter" : "pro";
+      if (!activeSeller) return;
+      activeSeller.plan = activeSeller.plan === "pro" ? "starter" : "pro";
+      persistActiveSeller();
       renderDashboard();
     });
 
     // Withdrawal request
     document.getElementById("payout-form").addEventListener("submit", (e) => {
       e.preventDefault();
+      if (!activeSeller) return;
       const input = document.getElementById("payout-amount");
       const msg = document.getElementById("payout-msg");
       const amount = Number(input.value);
 
-      if (amount > state.balance) {
+      if (amount > activeSeller.balance) {
         msg.textContent = "Amount exceeds your available balance.";
         msg.className = "form-msg";
         msg.style.color = "var(--gold)";
         return;
       }
 
-      state.balance -= amount;
-      state.payouts.unshift({
+      activeSeller.balance -= amount;
+      activeSeller.payouts.unshift({
         id: `PO-${Math.floor(400 + Math.random() * 500)}`,
         amount,
         status: "pending",
         date: "Today"
       });
+      persistActiveSeller();
       input.value = "";
       msg.textContent = `Withdrawal request for ${formatNaira(amount)} submitted for admin approval.`;
       msg.className = "form-msg success";
       msg.style.color = "";
       renderDashboard();
     });
+
+    // Restore active session if present
+    const savedSession = localStorage.getItem(SESSION_KEY);
+    if (savedSession && accounts[savedSession]) {
+      activeSeller = accounts[savedSession];
+    }
 
     renderDashboard();
   </script>
