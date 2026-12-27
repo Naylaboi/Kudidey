@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seller Dashboard — KudiDey</title>
+  <meta name="description" content="Manage your KudiDey store link, subscription, profit margins, orders, and weekly Paystack payouts." />
+  <link rel="icon" type="image/png" href="assets/logo-icon.png" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .dash-wrap {
+      padding: 36px 0 64px;
+    }
+
+    .auth-card {
+      max-width: 440px;
+      margin: 36px auto;
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+
+    .auth-card h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+
+    .auth-card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #E2E8F0;
+      margin-bottom: 6px;
+    }
+
+    .dash-top {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .dash-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dash-title-row h1 {
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    .status-pill {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .status-pill.active {
+      background: rgba(46, 208, 102, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(46, 208, 102, 0.4);
+    }
+
+    .status-pill.paused {
+      background: rgba(255, 193, 7, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(255, 193, 7, 0.4);
+    }
+
+    .store-bar {
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .store-link-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--green);
+      font-size: 0.92rem;
+      word-break: break-all;
+    }
+
+    .store-bar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+    }
+
+    .kpi-value.green {
+      color: var(--green);
+    }
+
+    .kpi-value.gold {
+      color: var(--gold);
+    }
+
+    .dash-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 20px;
+      padding-bottom: 4px;
+    }
+
+    .tab-btn {
+      background: var(--navy-light);
+      color: var(--muted);
+      border: 1px solid var(--navy-border);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--green);
+      color: var(--navy);
+      border-color: var(--green);
+      font-weight: 700;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .table-wrap {
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--navy-border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .payout-box {
+      background: var(--navy-light);
+      border: 1px solid var(--navy-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+      max-width: 540px;
+    }
+
+    .payout-row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .alert-banner {
+      background: rgba(255, 193, 7, 0.12);
+      border: 1px solid rgba(255, 193, 7, 0.35);
+      color: #FDE68A;
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .alert-banner.show {
+      display: flex;
+    }
+
+    @media (min-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .store-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .payout-row {
+        flex-direction: row;
+      }
+    }
+
+    @media (min-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .dash-top {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .alert-banner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand" aria-label="KudiDey Home">
+        <img src="assets/logo-icon.png" alt="KudiDey logo mark" class="brand-img" />
+        <span>Kudi<span class="accent">Dey</span></span>
+      </a>
+
+      <div class="nav-actions" id="nav-auth-actions" style="display: none;">
+        <a id="nav-store-link" href="store.html?seller=naylaboi" class="btn btn-outline btn-sm">View Store</a>
+        <button id="logout-btn" class="btn btn-outline btn-sm">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container dash-wrap">
+    <!-- Auth / Preview Gate -->
+    <section id="auth-view" class="auth-card">
+      <h1>Seller Dashboard</h1>
+      <p>Sign in to manage your store link, markup tier, orders, and weekly payouts.</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" class="input" value="seller@kudidey.com" required />
+        </div>
+        <div class="form-group">
+          <label for="login-handle">Store Username</label>
+          <input type="text" id="login-handle" class="input" value="naylaboi" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Enter Seller Dashboard</button>
+      </form>
+      <div id="login-msg" class="form-msg"></div>
+    </section>
+
+    <!-- Dashboard View -->
+    <section id="dashboard-view" style="display: none;">
+      <div id="paused-banner" class="alert-banner">
+        <div>
+          <strong>Your store is currently paused.</strong> Renew your subscription via Paystack to keep accepting buyer orders.
+        </div>
+        <button id="renew-btn" class="btn btn-primary btn-sm">Renew Subscription</button>
+      </div>
+
+      <div class="dash-top">
+        <div class="dash-title-row">
+          <h1 id="seller-heading">@naylaboi</h1>
+          <span id="plan-badge" class="status-pill active">Pro · 25% Markup</span>
+          <span id="sub-badge" class="status-pill active">Active</span>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button id="toggle-sub-btn" class="btn btn-outline btn-sm">Simulate Pause/Active</button>
+          <button id="switch-plan-btn" class="btn btn-outline btn-sm">Switch Starter/Pro</button>
+        </div>
+      </div>
+
+      <!-- Store Link Bar -->
+      <div class="store-bar">
+        <div>
+          <div style="font-size: 0.8rem; color: var(--muted);">Your Public Storefront</div>
+          <div id="store-url-display" class="store-link-text"></div>
+        </div>
+        <div class="store-bar-actions">
+          <button id="copy-link-btn" class="btn btn-primary btn-sm">Copy Link</button>
+          <a id="open-store-btn" href="#" target="_blank" class="btn btn-outline btn-sm">Open Store</a>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Available Balance</div>
+          <div id="kpi-balance" class="kpi-value green">₦0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Profit Earned</div>
+          <div id="kpi-profit" class="kpi-value">₦0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Orders Fulfilled</div>
+          <div id="kpi-orders" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Markup Allowance</div>
+          <div id="kpi-markup" class="kpi-value gold">25%</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="dash-tabs" role="tablist">
+        <button class="tab-btn active" data-panel="panel-orders">Orders</button>
+        <button class="tab-btn" data-panel="panel-catalog">Store Pricing</button>
+        <button class="tab-btn" data-panel="panel-payouts">Weekly Payouts</button>
+      </div>
+
+      <!-- Orders Panel -->
+      <div id="panel-orders" class="panel active">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Product</th>
+                <th>Buyer Paid</th>
+                <th>Your Profit</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Catalog / Markup Panel -->
+      <div id="panel-catalog" class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Category</th>
+                <th>Base Price</th>
+                <th>Your Sell Price</th>
+                <th>Est. Profit</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Payouts Panel -->
+      <div id="panel-payouts" class="panel">
+        <div class="payout-box">
+          <h3>Request Weekly Withdrawal</h3>
+          <p style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">
+            Payouts are reviewed by admin and sent via Paystack transfer on your weekly schedule.
+          </p>
+          <form id="payout-form" class="payout-row">
+            <input type="number" id="payout-amount" class="input" min="1000" step="100" placeholder="Amount in ₦ (e.g. 15000)" required />
+            <button type="submit" class="btn btn-primary">Request Payout</button>
+          </form>
+          <div id="payout-msg" class="form-msg"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Payout ID</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Requested</th>
+              </tr>
+            </thead>
+            <tbody id="payouts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <img src="assets/logo-dark.png" alt="KudiDey — powered by NIKOFY" class="footer-logo" />
+      <div>&copy; 2027 KudiDey. All rights reserved.</div>
+    </div>
+  </footer>
+
+  <script>
+    // Demo seller state (will hydrate from GET /api/me + GET /api/products)
+    const state = {
+      loggedIn: false,
+      username: "naylaboi",
+      plan: "pro", // 'starter' | 'pro'
+      subscriptionStatus: "active", // 'active' | 'paused'
+      balance: 28400,
+      totalProfit: 64200,
+      ordersCount: 19,
+      orders: [
+        { id: "KD-9041", item: "Aged Instagram Account", paid: 7500, profit: 1500, status: "Delivered" },
+        { id: "KD-9038", item: "USA (+1) OTP Number", paid: 1500, profit: 300, status: "Delivered" },
+        { id: "KD-9032", item: "1,000 Instagram Followers", paid: 2500, profit: 500, status: "In Progress" }
+      ],
+      payouts: [
+        { id: "PO-301", amount: 20000, status: "paid", date: "Dec 18, 2026" },
+        { id: "PO-308", amount: 15800, status: "pending", date: "Dec 25, 2026" }
+      ],
+      baseProducts: [
+        { name: "Aged Instagram Account", type: "Accounts", base: 6000 },
+        { name: "TikTok Account (Clean)", type: "Accounts", base: 5000 },
+        { name: "Nigeria (+234) OTP Number", type: "OTP", base: 750 },
+        { name: "1,000 Instagram Followers", type: "SMM", base: 1800 }
+      ]
+    };
+
+    const formatNaira = (n) => `₦${Number(n).toLocaleString("en-NG")}`;
+    const markupRate = () => (state.plan === "pro" ? 0.25 : 0.20);
+
+    function renderDashboard() {
+      const authView = document.getElementById("auth-view");
+      const dashView = document.getElementById("dashboard-view");
+      const navAuth = document.getElementById("nav-auth-actions");
+
+      if (!state.loggedIn) {
+        authView.style.display = "block";
+        dashView.style.display = "none";
+        navAuth.style.display = "none";
+        return;
+      }
+
+      authView.style.display = "none";
+      dashView.style.display = "block";
+      navAuth.style.display = "flex";
+
+      const rate = markupRate();
+      const pct = Math.round(rate * 100);
+      const storeUrl = `${window.location.origin}${window.location.pathname.replace(/app\.html$/, "")}store.html?seller=${encodeURIComponent(state.username)}`;
+
+      document.getElementById("seller-heading").textContent = `@${state.username}`;
+      document.getElementById("plan-badge").textContent = `${state.plan === "pro" ? "Pro" : "Starter"} · ${pct}% Markup`;
+      document.getElementById("kpi-markup").textContent = `${pct}%`;
+
+      const subBadge = document.getElementById("sub-badge");
+      const pausedBanner = document.getElementById("paused-banner");
+      if (state.subscriptionStatus === "active") {
+        subBadge.textContent = "Active";
+        subBadge.className = "status-pill active";
+        pausedBanner.classList.remove("show");
+      } else {
+        subBadge.textContent = "Paused";
+        subBadge.className = "status-pill paused";
+        pausedBanner.classList.add("show");
+      }
+
+      document.getElementById("store-url-display").textContent = storeUrl;
+      document.getElementById("open-store-btn").href = `store.html?seller=${encodeURIComponent(state.username)}`;
+      document.getElementById("nav-store-link").href = `store.html?seller=${encodeURIComponent(state.username)}`;
+
+      document.getElementById("kpi-balance").textContent = formatNaira(state.balance);
+      document.getElementById("kpi-profit").textContent = formatNaira(state.totalProfit);
+      document.getElementById("kpi-orders").textContent = state.ordersCount;
+
+      document.getElementById("orders-tbody").innerHTML = state.orders
+        .map(
+          (o) => `
+          <tr>
+            <td>${o.id}</td>
+            <td>${o.item}</td>
+            <td>${formatNaira(o.paid)}</td>
+            <td style="color: var(--green); font-weight: 700;">+${formatNaira(o.profit)}</td>
+            <td>${o.status}</td>
+          </tr>
+        `
+        )
+        .join("");
+
+      document.getElementById("catalog-tbody").innerHTML = state.baseProducts
+        .map((p) => {
+          const sell = Math.round(p.base * (1 + rate));
+          const profit = sell - p.base;
+          return `
+            <tr>
+              <td>${p.name}</td>
+              <td>${p.type}</td>
+              <td>${formatNaira(p.base)}</td>
+              <td><strong>${formatNaira(sell)}</strong></td>
+              <td style="color: var(--green);">+${formatNaira(profit)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      document.getElementById("payouts-tbody").innerHTML = state.payouts
+        .map(
+          (p) => `
+          <tr>
+            <td>${p.id}</td>
+            <td>${formatNaira(p.amount)}</td>
+            <td><span class="status-pill ${p.status === "paid" ? "active" : "paused"}">${p.status}</span></td>
+            <td>${p.date}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    // Login / Logout
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rawHandle = document.getElementById("login-handle").value.trim().replace(/^@/, "").toLowerCase();
+      state.username = rawHandle || "naylaboi";
+      state.loggedIn = true;
+      renderDashboard();
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      state.loggedIn = false;
+      renderDashboard();
+    });
+
+    // Tabs
+    document.querySelectorAll(".dash-tabs .tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".dash-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.panel).classList.add("active");
+      });
+    });
+
+    // Copy link
+    document.getElementById("copy-link-btn").addEventListener("click", async () => {
+      const url = document.getElementById("store-url-display").textContent;
+      try {
+        await navigator.clipboard.writeText(url);
+        document.getElementById("copy-link-btn").textContent = "Copied!";
+        setTimeout(() => (document.getElementById("copy-link-btn").textContent = "Copy Link"), 1600);
+      } catch {
+        alert("Copy failed — copy manually from the box.");
+      }
+    });
+
+    // Demo toggles for UI testing
+    document.getElementById("toggle-sub-btn").addEventListener("click", () => {
+      state.subscriptionStatus = state.subscriptionStatus === "active" ? "paused" : "active";
+      renderDashboard();
+    });
+
+    document.getElementById("renew-btn").addEventListener("click", () => {
+      state.subscriptionStatus = "active";
+      renderDashboard();
+    });
+
+    document.getElementById("switch-plan-btn").addEventListener("click", () => {
+      state.plan = state.plan === "pro" ? "starter" : "pro";
+      renderDashboard();
+    });
+
+    // Withdrawal request
+    document.getElementById("payout-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("payout-amount");
+      const msg = document.getElementById("payout-msg");
+      const amount = Number(input.value);
+
+      if (amount > state.balance) {
+        msg.textContent = "Amount exceeds your available balance.";
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+        return;
+      }
+
+      state.balance -= amount;
+      state.payouts.unshift({
+        id: `PO-${Math.floor(400 + Math.random() * 500)}`,
+        amount,
+        status: "pending",
+        date: "Today"
+      });
+      input.value = "";
+      msg.textContent = `Withdrawal request for ${formatNaira(amount)} submitted for admin approval.`;
+      msg.className = "form-msg success";
+      msg.style.color = "";
+      renderDashboard();
+    });
+
+    renderDashboard();
+  </script>
+</body>
+</html>
