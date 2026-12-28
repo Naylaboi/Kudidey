@@ -4,439 +4,521 @@ const express = require("express");
 const cors = require("cors");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const db = require("./db");
+const nodemailer = require("nodemailer");
+const { Pool } = require("pg");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
-const JWT_SECRET = process.env.JWT_SECRET;
-const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY;
+const JWT_SECRET = process.env.JWT_SECRET || "change-me-in-env";
+const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY || "";
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
 
-if (!JWT_SECRET) {
-  throw new Error("Missing JWT_SECRET in environment.");
-}
-
-const PLAN_CONFIG = {
-  starter: { amountKobo: 3500 * 100, markupPercent: 20, code: process.env.PAYSTACK_PLAN_STARTER_CODE },
-  pro: { amountKobo: 5500 * 100, markupPercent: 25, code: process.env.PAYSTACK_PLAN_PRO_CODE }
-};
-
-const MIN_ACCOUNT_MARGIN = 2000;
-
-// CORS
-const allowedOrigins = (process.env.FRONTEND_URL || "")
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean);
-
-app.use(
-  cors({
-    origin(origin, cb) {
-      if (!origin || !allowedOrigins.length || allowedOrigins.includes(origin)) {
-        return cb(null, true);
-      }
-      return cb(new Error("Not allowed by CORS"));
-    }
-  })
-);
-
-// Preserve raw body for Paystack HMAC signature verification
-app.use(
-  express.json({
-    verify(req, _res, buf) {
-      if (req.originalUrl === "/webhook/paystack") {
-        req.rawBody = buf;
-      }
-    }
-  })
-);
-
-// Helpers
-const normalizeUsername = (u = "") => u.trim().replace(/^@/, "").toLowerCase();
-const hashCode = (code) => crypto.createHash("sha256").update(String(code)).digest("hex");
-const generateOtp = () => String(crypto.randomInt(100000, 999999));
-
-async function sendOtpEmail(email, purpose, code) {
-  // Plug in SendGrid/Resend/Nodemailer here before production launch.
-  if (process.env.NODE_ENV !== "production") {
-    console.log(`[OTP ${purpose}] -> ${email}: ${code}`);
-  }
-}
-
-function signToken(user) {
-  return jwt.sign(
-    { sub: user.id, role: user.role, username: user.username },
-    JWT_SECRET,
-    { expiresIn: "7d" }
-  );
-}
-
-function requireAuth(req, res, next) {
-  const header = req.headers.authorization || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-  if (!token) return res.status(401).json({ error: "Missing auth token" });
-
-  try {
-    req.auth = jwt.verify(token, JWT_SECRET);
-    return next();
-  } catch {
-    return res.status(401).json({ error: "Invalid or expired token" });
-  }
-}
-
-function requireAdmin(req, res, next) {
-  if (req.auth?.role !== "admin") {
-    return res.status(403).json({ error: "Admin access required" });
-  }
-  return next();
-}
-
-async function verifyAndConsumeOtp(email, purpose, code) {
-  const { rows } = await db.query(
-    `select id, code_hash, expires_at
-     from public.otp_codes
-     where lower(email) = $1 and purpose = $2 and used = false
-     order by created_at desc
-     limit 1`,
-    [email.toLowerCase(), purpose]
-  );
-
-  if (!rows.length) return false;
-  const record = rows[0];
-  if (new Date(record.expires_at).getTime() < Date.now()) return false;
-  if (record.code_hash !== hashCode(code)) return false;
-
-  await db.query(`update public.otp_codes set used = true where id = $1`, [record.id]);
-  return true;
-}
-
-// Health
-app.get("/health", (_req, res) => res.json({ ok: true, service: "kudidey-api" }));
-
-// Waitlist
-app.post("/api/waitlist", async (req, res) => {
-  const email = String(req.body?.email || "").trim().toLowerCase();
-  if (!email) return res.status(400).json({ error: "Email is required" });
-
-  try {
-    await db.query(
-      `insert into public.waitlist (email) values ($1) on conflict (email) do nothing`,
-      [email]
-    );
-    return res.json({ ok: true, message: "Joined waitlist" });
-  } catch {
-    return res.status(500).json({ error: "Could not save waitlist entry" });
-  }
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
 });
 
-// Auth: Signup -> Send Email OTP
-app.post("/api/auth/signup", async (req, res) => {
-  const { name, email, phone, username, password } = req.body || {};
-  const cleanUser = normalizeUsername(username);
-  const cleanEmail = String(email || "").trim().toLowerCase();
+const mailer = process.env.SMTP_HOST
+  ? nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: process.env.SMTP_SECURE === "true",
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+    })
+  : null;
 
-  if (!name || !cleanEmail || !cleanUser || !password || String(password).length < 6) {
-    return res.status(400).json({ error: "Name, email, username, and password (6+ chars) are required" });
+async function sendEmail(to, subject, text) {
+  if (!mailer) {
+    console.log(`[MAIL DEV] To: ${to} | Subject: ${subject}\n${text}`);
+    return;
   }
-
-  try {
-    const existing = await db.query(
-      `select id from public.users where lower(username) = $1 or lower(email) = $2 limit 1`,
-      [cleanUser, cleanEmail]
-    );
-
-    if (existing.rows.length) {
-      return res.status(409).json({ error: "Username or email is already registered" });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 12);
-    const { rows } = await db.query(
-      `insert into public.users (name, email, phone, username, password_hash, subscription_status)
-       values ($1, $2, $3, $4, $5, 'paused')
-       returning id, email, username`,
-      [String(name).trim(), cleanEmail, phone ? String(phone).trim() : null, cleanUser, passwordHash]
-    );
-
-    const user = rows[0];
-    const otp = generateOtp();
-    await db.query(
-      `insert into public.otp_codes (user_id, email, purpose, code_hash, expires_at)
-       values ($1, $2, 'signup', $3, $4)`,
-      [user.id, cleanEmail, hashCode(otp), new Date(Date.now() + 10 * 60 * 1000).toISOString()]
-    );
-
-    await sendOtpEmail(cleanEmail, "signup", otp);
-    return res.status(201).json({ ok: true, message: "Verification OTP sent to email" });
-  } catch {
-    return res.status(500).json({ error: "Failed to create seller account" });
-  }
-});
-
-// Auth: Verify Signup OTP -> Issue Token for Plan Checkout
-app.post("/api/auth/verify-signup-otp", async (req, res) => {
-  const cleanEmail = String(req.body?.email || "").trim().toLowerCase();
-  const code = String(req.body?.otp || "").trim();
-
-  const valid = await verifyAndConsumeOtp(cleanEmail, "signup", code);
-  if (!valid) return res.status(400).json({ error: "Invalid or expired OTP" });
-
-  const { rows } = await db.query(
-    `select id, email, username, role, plan, markup_percent, subscription_status, store_link
-     from public.users
-     where lower(email) = $1
-     limit 1`,
-    [cleanEmail]
-  );
-
-  if (!rows.length) return res.status(404).json({ error: "Account not found" });
-  const user = rows[0];
-
-  return res.json({ ok: true, token: signToken(user), user });
-});
-
-// Auth: Login Step 1 (Username or Email + Password -> Send OTP to Owner Email)
-app.post("/api/auth/login", async (req, res) => {
-  const identifier = normalizeUsername(req.body?.identifier || "");
-  const password = String(req.body?.password || "");
-
-  if (!identifier || !password) {
-    return res.status(400).json({ error: "Username/email and password are required" });
-  }
-
-  const { rows } = await db.query(
-    `select id, email, username, password_hash, subscription_status
-     from public.users
-     where lower(username) = $1 or lower(email) = $1
-     limit 1`,
-    [identifier]
-  );
-
-  if (!rows.length || rows[0].subscription_status === "banned") {
-    return res.status(401).json({ error: "Invalid credentials" });
-  }
-
-  const user = rows[0];
-  const hash = user.password_hash || "";
-  const ok = hash.startsWith("$2") ? await bcrypt.compare(password, hash) : false;
-  if (!ok) return res.status(401).json({ error: "Invalid credentials" });
-
-  const otp = generateOtp();
-  await db.query(
-    `insert into public.otp_codes (user_id, email, purpose, code_hash, expires_at)
-     values ($1, $2, 'login', $3, $4)`,
-    [user.id, user.email, hashCode(otp), new Date(Date.now() + 10 * 60 * 1000).toISOString()]
-  );
-
-  await sendOtpEmail(user.email, "login", otp);
-  return res.json({ ok: true, message: "Login OTP sent to registered email" });
-});
-
-// Auth: Login Step 2 (Verify OTP -> Session JWT)
-app.post("/api/auth/verify-login-otp", async (req, res) => {
-  const identifier = normalizeUsername(req.body?.identifier || "");
-  const code = String(req.body?.otp || "").trim();
-
-  const { rows } = await db.query(
-    `select id, name, email, username, role, plan, markup_percent, subscription_status, store_link, balance, total_profit
-     from public.users
-     where lower(username) = $1 or lower(email) = $1
-     limit 1`,
-    [identifier]
-  );
-
-  if (!rows.length) return res.status(404).json({ error: "User not found" });
-  const user = rows[0];
-
-  const valid = await verifyAndConsumeOtp(user.email, "login", code);
-  if (!valid) return res.status(400).json({ error: "Invalid or expired OTP" });
-
-  return res.json({ ok: true, token: signToken(user), user });
-});
-
-// Seller Profile
-app.get("/api/me", requireAuth, async (req, res) => {
-  const { rows: userRows } = await db.query(
-    `select id, name, email, phone, username, role, plan, markup_percent, subscription_status, store_link, balance, total_profit, created_at
-     from public.users
-     where id = $1
-     limit 1`,
-    [req.auth.sub]
-  );
-
-  if (!userRows.length) return res.status(404).json({ error: "Seller not found" });
-  const user = userRows[0];
-
-  const [{ rows: orders }, { rows: payouts }] = await Promise.all([
-    db.query(
-      `select id, buyer_email, amount_paid, seller_profit, status, created_at
-       from public.orders
-       where seller_id = $1
-       order by created_at desc
-       limit 25`,
-      [user.id]
-    ),
-    db.query(
-      `select id, amount, status, created_at
-       from public.payouts
-       where seller_id = $1
-       order by created_at desc
-       limit 25`,
-      [user.id]
-    )
-  ]);
-
-  return res.json({ user, orders, payouts });
-});
-
-// Catalog (never returns supplier_price)
-app.get("/api/products", async (req, res) => {
-  const type = req.query.type;
-  if (type && ["otp", "smm", "accounts"].includes(type)) {
-    const { rows } = await db.query(
-      `select * from public.catalog_products where type = $1 order by created_at desc`,
-      [type]
-    );
-    return res.json({ products: rows });
-  }
-
-  const { rows } = await db.query(
-    `select * from public.catalog_products order by created_at desc`
-  );
-  return res.json({ products: rows });
-});
-
-// Public Storefront by @username (enforces active subscription)
-app.get("/api/store/:username", async (req, res) => {
-  const cleanUser = normalizeUsername(req.params.username);
-  const { rows: sellerRows } = await db.query(
-    `select id, name, username, plan, markup_percent, subscription_status, store_link
-     from public.users
-     where lower(username) = $1
-     limit 1`,
-    [cleanUser]
-  );
-
-  if (!sellerRows.length) return res.status(404).json({ error: "Store not found" });
-  const seller = sellerRows[0];
-
-  if (seller.subscription_status !== "active") {
-    return res.status(403).json({
-      store: { username: seller.username, store_link: seller.store_link, active: false },
-      message: "This store is currently paused."
-    });
-  }
-
-  const { rows: products } = await db.query(`select * from public.catalog_products`);
-  const markupFactor = 1 + Number(seller.markup_percent) / 100;
-
-  const storefrontProducts = products.map((p) => ({
-    id: p.id,
-    type: p.type,
-    name: p.name,
-    country_code: p.country_code,
-    description: p.description,
-    stock: p.stock,
-    price: Math.round(Number(p.kudidey_base_price) * markupFactor)
-  }));
-
-  return res.json({
-    store: { username: seller.username, name: seller.name, store_link: seller.store_link, active: true },
-    products: storefrontProducts
+  await mailer.sendMail({
+    from: process.env.MAIL_FROM || "KudiDey <no-reply@kudidey.com>",
+    to,
+    subject,
+    text
   });
+}
+
+// Paystack webhook needs raw body for HMAC verification
+app.post("/api/webhooks/paystack", express.raw({ type: "application/json" }), async (req, res) => {
+  if (!PAYSTACK_SECRET) return res.status(500).send("Webhook secret not configured");
+
+  const sig = req.headers["x-paystack-signature"];
+  const hash = crypto.createHmac("sha512", PAYSTACK_SECRET).update(req.body).digest("hex");
+  if (!sig || hash !== sig) return res.status(401).send("Invalid signature");
+
+  let event;
+  try {
+    event = JSON.parse(req.body.toString("utf8"));
+  } catch {
+    return res.status(400).send("Invalid JSON");
+  }
+
+  if (event.event !== "charge.success") return res.status(200).send("Ignored");
+
+  const data = event.data || {};
+  const reference = data.reference;
+  const meta = data.metadata || {};
+  const paidNaira = Number(data.amount || 0) / 100;
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    if (meta.kind === "subscription") {
+      const plan = meta.plan === "pro" ? "pro" : "starter";
+      const markup = plan === "pro" ? 25 : 20;
+      await client.query(
+        `UPDATE users
+         SET plan = $1,
+             markup_percent = $2,
+             subscription_status = 'active',
+             subscription_expires_at = NOW() + INTERVAL '30 days'
+         WHERE id = $3`,
+        [plan, markup, meta.seller_id]
+      );
+      await client.query("COMMIT");
+      return res.status(200).send("Subscription activated");
+    }
+
+    if (meta.kind === "order") {
+      const existing = await client.query("SELECT id, status FROM orders WHERE reference = $1", [reference]);
+      if (existing.rows.length && existing.rows[0].status === "delivered") {
+        await client.query("COMMIT");
+        return res.status(200).send("Already delivered");
+      }
+
+      const prodRes = await client.query("SELECT * FROM products WHERE id = $1", [meta.product_id]);
+      const sellerRes = await client.query("SELECT * FROM users WHERE id = $1", [meta.seller_id]);
+      if (!prodRes.rows.length || !sellerRes.rows.length) {
+        await client.query("ROLLBACK");
+        return res.status(200).send("Missing product/seller");
+      }
+
+      const product = prodRes.rows[0];
+      const seller = sellerRes.rows[0];
+      const basePrice = Number(product.kudidey_base_price);
+      const supplierPrice = Number(product.supplier_price || 0);
+      const kudideyProfit = Math.max(0, basePrice - supplierPrice);
+      const sellerProfit = Math.max(0, paidNaira - basePrice);
+
+      let claimedInventoryId = null;
+      let payloadText = `Order ${reference} confirmed for ${product.name}.`;
+      let status = "delivered";
+
+      if (product.type === "accounts") {
+        const invRes = await client.query(
+          `UPDATE account_inventory
+           SET status = 'sold'
+           WHERE id = (
+             SELECT id FROM account_inventory
+             WHERE product_id = $1 AND status = 'available'
+             ORDER BY created_at ASC
+             FOR UPDATE SKIP LOCKED
+             LIMIT 1
+           )
+           RETURNING id, credential`,
+          [product.id]
+        );
+
+        if (!invRes.rows.length) {
+          status = "failed";
+          payloadText = "Out of stock at fulfillment time. Contact support for refund.";
+        } else {
+          claimedInventoryId = invRes.rows[0].id;
+          payloadText = invRes.rows[0].credential;
+        }
+      } else if (product.type === "smm") {
+        payloadText = `SMM boost queued for: ${meta.target_link || "provided link"}`;
+      } else {
+        payloadText = `OTP order ${reference} active. Check your KudiDey receipt/dashboard for SMS code.`;
+      }
+
+      const orderRes = await client.query(
+        `INSERT INTO orders
+          (reference, seller_id, product_id, buyer_email, target_link, amount_paid, kudidey_profit, seller_profit, status, delivered_payload)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+         ON CONFLICT (reference) DO UPDATE
+           SET status = EXCLUDED.status, delivered_payload = EXCLUDED.delivered_payload
+         RETURNING id`,
+        [
+          reference,
+          seller.id,
+          product.id,
+          meta.buyer_email,
+          meta.target_link || null,
+          paidNaira,
+          kudideyProfit,
+          sellerProfit,
+          status,
+          payloadText
+        ]
+      );
+
+      if (claimedInventoryId && orderRes.rows.length) {
+        await client.query(
+          "UPDATE account_inventory SET sold_order_id = $1 WHERE id = $2",
+          [orderRes.rows[0].id, claimedInventoryId]
+        );
+      }
+
+      if (status === "delivered") {
+        await client.query(
+          `UPDATE users
+           SET balance = balance + $1, total_profit = total_profit + $2
+           WHERE id = $3`,
+          [sellerProfit, sellerProfit, seller.id]
+        );
+        await client.query(
+          `UPDATE platform_stats
+           SET orders_count = orders_count + 1, kudidey_profit = kudidey_profit + $1
+           WHERE id = 1`,
+          [kudideyProfit]
+        );
+      }
+
+      await client.query("COMMIT");
+
+      await sendEmail(
+        meta.buyer_email,
+        `KudiDey Order ${reference} — ${product.name}`,
+        `Thank you for your order from @${seller.username}.\n\nProduct: ${product.name}\nStatus: ${status}\nDelivery:\n${payloadText}`
+      );
+
+      return res.status(200).send("Order processed");
+    }
+
+    await client.query("COMMIT");
+    return res.status(200).send("OK");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Webhook error:", err);
+    return res.status(500).send("Error");
+  } finally {
+    client.release();
+  }
 });
 
-// Subscribe to Starter or Pro via Paystack
-app.post("/api/subscribe", requireAuth, async (req, res) => {
-  const plan = req.body?.plan === "pro" ? "pro" : "starter";
-  const cfg = PLAN_CONFIG[plan];
+app.use(cors());
+app.use(express.json());
 
-  const { rows } = await db.query(
-    `select id, email, username from public.users where id = $1 limit 1`,
-    [req.auth.sub]
-  );
-  if (!rows.length) return res.status(404).json({ error: "User not found" });
-  const user = rows[0];
-
-  if (!PAYSTACK_SECRET) {
-    return res.status(500).json({ error: "PAYSTACK_SECRET_KEY not configured" });
+function authRequired(req, res, next) {
+  const hdr = req.headers.authorization || "";
+  const token = hdr.startsWith("Bearer ") ? hdr.slice(7) : "";
+  if (!token) return res.status(401).json({ error: "Missing token" });
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch {
+    return res.status(401).json({ error: "Invalid token" });
   }
+}
 
-  const reference = `KD_SUB_${user.id.slice(0, 8)}_${Date.now()}`;
-  const payload = {
-    email: user.email,
-    amount: cfg.amountKobo,
-    reference,
-    callback_url: `${process.env.FRONTEND_URL || ""}/app.html`,
-    metadata: { kind: "subscription", user_id: user.id, plan }
-  };
-  if (cfg.code) payload.plan = cfg.code;
+function adminRequired(req, res, next) {
+  if (req.user?.role !== "admin") return res.status(403).json({ error: "Admin only" });
+  next();
+}
 
-  const response = await fetch("https://api.paystack.co/transaction/initialize", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${PAYSTACK_SECRET}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(payload)
-  });
+const hashOtp = (otp) => crypto.createHash("sha256").update(String(otp)).digest("hex");
+const genOtp = () => String(Math.floor(100000 + Math.random() * 900000));
 
-  const data = await response.json();
-  if (!response.ok || !data.status) {
-    return res.status(502).json({ error: "Paystack initialization failed" });
-  }
-
-  return res.json({ authorization_url: data.data.authorization_url, reference });
-});
-
-// Guest Buyer Checkout -> Paystack Initialize
-app.post("/api/buy", async (req, res) => {
-  const sellerUsername = normalizeUsername(req.body?.seller_username || "");
-  const productId = req.body?.product_id;
-  const buyerEmail = String(req.body?.buyer_email || "").trim().toLowerCase();
-  const targetLink = req.body?.target_link ? String(req.body.target_link).trim() : null;
-
-  if (!sellerUsername || !productId || !buyerEmail) {
-    return res.status(400).json({ error: "seller_username, product_id, and buyer_email are required" });
-  }
-
-  const { rows: sellerRows } = await db.query(
-    `select id, username, markup_percent, subscription_status
-     from public.users
-     where lower(username) = $1
-     limit 1`,
-    [sellerUsername]
-  );
-
-  if (!sellerRows.length || sellerRows[0].subscription_status !== "active") {
-    return res.status(400).json({ error: "Store is unavailable or paused" });
-  }
-  const seller = sellerRows[0];
-
-  const { rows: productRows } = await db.query(
-    `select id, type, kudidey_base_price, stock, active
-     from public.products
-     where id = $1
-     limit 1`,
-    [productId]
-  );
-
-  if (!productRows.length || !productRows[0].active || productRows[0].stock <= 0) {
-    return res.status(404).json({ error: "Product out of stock" });
-  }
-  const product = productRows[0];
-
-  const amountNaira = Math.round(Number(product.kudidey_base_price) * (1 + Number(seller.markup_percent) / 100));
-  const reference = `KD_ORD_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
-
-  const response = await fetch("https://api.paystack.co/transaction/initialize", {
+async function paystackInit({ email, amountNaira, reference, callbackUrl, metadata }) {
+  const res = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${PAYSTACK_SECRET}`,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
-      email: buyerEmail,
-      amount: amountNaira * 100,
+      email,
+      amount: Math.round(Number(amountNaira) * 100),
       reference,
+      callback_url: callbackUrl,
+      metadata
+    })
+  });
+  const json = await res.json();
+  if (!res.ok || !json.status) throw new Error(json.message || "Paystack init failed");
+  return json.data;
+}
+
+// --- Auth & OTP ---
+app.post("/api/auth/signup", async (req, res) => {
+  try {
+    const name = String(req.body.name || "").trim();
+    const username = String(req.body.username || "").trim().replace(/^@/, "").toLowerCase();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const phone = String(req.body.phone || "").trim();
+    const password = String(req.body.password || "");
+
+    if (!name || !username || !email || password.length < 6) {
+      return res.status(400).json({ error: "Invalid signup details" });
+    }
+
+    const exists = await pool.query(
+      "SELECT id FROM users WHERE username = $1 OR email = $2",
+      [username, email]
+    );
+    if (exists.rows.length) return res.status(409).json({ error: "Username or email already exists" });
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    await pool.query(
+      `INSERT INTO users (name, username, email, phone, password_hash, subscription_status)
+       VALUES ($1,$2,$3,$4,$5,'paused')`,
+      [name, username, email, phone, passwordHash]
+    );
+
+    const otp = genOtp();
+    await pool.query(
+      `INSERT INTO otp_codes (email, purpose, code_hash, expires_at)
+       VALUES ($1, 'signup', $2, NOW() + INTERVAL '10 minutes')`,
+      [email, hashOtp(otp)]
+    );
+
+    await sendEmail(email, "Verify your KudiDey account", `Your 6-digit OTP is: ${otp} (expires in 10 minutes).`);
+    res.json({ ok: true, message: "OTP sent" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/auth/verify-signup-otp", async (req, res) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const otp = String(req.body.otp || "").trim();
+
+    const row = await pool.query(
+      `SELECT * FROM otp_codes
+       WHERE email = $1 AND purpose = 'signup' AND used = FALSE AND expires_at > NOW()
+       ORDER BY created_at DESC LIMIT 1`,
+      [email]
+    );
+    if (!row.rows.length || row.rows[0].code_hash !== hashOtp(otp)) {
+      return res.status(400).json({ error: "Invalid or expired OTP" });
+    }
+
+    await pool.query("UPDATE otp_codes SET used = TRUE WHERE id = $1", [row.rows[0].id]);
+    const uRes = await pool.query(
+      "UPDATE users SET email_verified = TRUE WHERE email = $1 RETURNING id, username, role",
+      [email]
+    );
+    const user = uRes.rows[0];
+    const token = jwt.sign({ sub: user.id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: "7d" });
+    res.json({ ok: true, token });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const identifier = String(req.body.identifier || "").trim().replace(/^@/, "").toLowerCase();
+    const password = String(req.body.password || "");
+
+    const uRes = await pool.query(
+      "SELECT * FROM users WHERE username = $1 OR email = $1 LIMIT 1",
+      [identifier]
+    );
+    const user = uRes.rows[0];
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+
+    const otp = genOtp();
+    await pool.query(
+      `INSERT INTO otp_codes (email, purpose, code_hash, expires_at)
+       VALUES ($1, 'login', $2, NOW() + INTERVAL '10 minutes')`,
+      [user.email, hashOtp(otp)]
+    );
+
+    await sendEmail(user.email, "Your KudiDey login OTP", `Your 6-digit login code is: ${otp}`);
+    res.json({ ok: true, message: "Login OTP sent" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/auth/verify-login-otp", async (req, res) => {
+  try {
+    const identifier = String(req.body.identifier || "").trim().replace(/^@/, "").toLowerCase();
+    const otp = String(req.body.otp || "").trim();
+
+    const uRes = await pool.query("SELECT * FROM users WHERE username = $1 OR email = $1 LIMIT 1", [identifier]);
+    const user = uRes.rows[0];
+    if (!user) return res.status(400).json({ error: "Invalid user" });
+
+    const row = await pool.query(
+      `SELECT * FROM otp_codes
+       WHERE email = $1 AND purpose = 'login' AND used = FALSE AND expires_at > NOW()
+       ORDER BY created_at DESC LIMIT 1`,
+      [user.email]
+    );
+    if (!row.rows.length || row.rows[0].code_hash !== hashOtp(otp)) {
+      return res.status(400).json({ error: "Invalid or expired OTP" });
+    }
+
+    await pool.query("UPDATE otp_codes SET used = TRUE WHERE id = $1", [row.rows[0].id]);
+    const token = jwt.sign({ sub: user.id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: "7d" });
+    res.json({ ok: true, token });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Seller Routes ---
+app.get("/api/me", authRequired, async (req, res) => {
+  const uRes = await pool.query(
+    `SELECT id, name, username, email, role, plan, markup_percent, subscription_status, balance, total_profit
+     FROM users WHERE id = $1`,
+    [req.user.sub]
+  );
+  if (!uRes.rows.length) return res.status(404).json({ error: "Not found" });
+
+  const [orders, payouts] = await Promise.all([
+    pool.query("SELECT id, reference, buyer_email, amount_paid, seller_profit, status, created_at FROM orders WHERE seller_id = $1 ORDER BY created_at DESC LIMIT 50", [req.user.sub]),
+    pool.query("SELECT id, amount, status, created_at FROM payouts WHERE seller_id = $1 ORDER BY created_at DESC LIMIT 50", [req.user.sub])
+  ]);
+  res.json({ user: uRes.rows[0], orders: orders.rows, payouts: payouts.rows });
+});
+
+app.post("/api/subscribe", authRequired, async (req, res) => {
+  try {
+    const plan = req.body.plan === "pro" ? "pro" : "starter";
+    const amountNaira = plan === "pro" ? 5500 : 3500;
+    const uRes = await pool.query("SELECT id, email, username FROM users WHERE id = $1", [req.user.sub]);
+    const user = uRes.rows[0];
+    const ref = `KD-SUB-${user.username}-${Date.now()}`;
+
+    const ps = await paystackInit({
+      email: user.email,
+      amountNaira,
+      reference: ref,
+      callbackUrl: `${FRONTEND_URL}/app.html`,
+      metadata: { kind: "subscription", seller_id: user.id, plan }
+    });
+    res.json({ authorization_url: ps.authorization_url, reference: ref });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/withdraw", authRequired, async (req, res) => {
+  const amount = Number(req.body.amount || 0);
+  if (amount < 1000) return res.status(400).json({ error: "Minimum withdrawal is ₦1,000" });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const upd = await client.query(
+      "UPDATE users SET balance = balance - $1 WHERE id = $2 AND balance >= $1 RETURNING id",
+      [amount, req.user.sub]
+    );
+    if (!upd.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Insufficient balance" });
+    }
+    const pRes = await client.query(
+      "INSERT INTO payouts (seller_id, amount, status) VALUES ($1,$2,'pending') RETURNING id",
+      [req.user.sub, amount]
+    );
+    await client.query("COMMIT");
+    res.json({ ok: true, payout_id: pRes.rows[0].id });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    res.status(500).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// --- Public Store & Checkout ---
+app.get("/api/products", async (_req, res) => {
+  const r = await pool.query(
+    `SELECT p.id, p.name, p.description, p.type, p.kudidey_base_price,
+            COALESCE(inv.cnt, 0)::int AS stock
+     FROM products p
+     LEFT JOIN (
+       SELECT product_id, COUNT(*) AS cnt FROM account_inventory WHERE status = 'available' GROUP BY product_id
+     ) inv ON inv.product_id = p.id
+     WHERE p.active = TRUE
+     ORDER BY p.created_at DESC`
+  );
+  res.json({ products: r.rows });
+});
+
+app.get("/api/store/:username", async (req, res) => {
+  const username = String(req.params.username || "").replace(/^@/, "").toLowerCase();
+  const sRes = await pool.query(
+    "SELECT id, username, markup_percent, subscription_status FROM users WHERE username = $1",
+    [username]
+  );
+  if (!sRes.rows.length) return res.status(404).json({ error: "Store not found" });
+
+  const seller = sRes.rows[0];
+  if (seller.subscription_status !== "active") {
+    return res.status(403).json({ error: "Store paused", store: { username: seller.username, status: seller.subscription_status } });
+  }
+
+  const rate = 1 + Number(seller.markup_percent || 20) / 100;
+  const pRes = await pool.query(
+    `SELECT p.id, p.name, p.description, p.type, p.kudidey_base_price,
+            COALESCE(inv.cnt, 0)::int AS stock
+     FROM products p
+     LEFT JOIN (
+       SELECT product_id, COUNT(*) AS cnt FROM account_inventory WHERE status = 'available' GROUP BY product_id
+     ) inv ON inv.product_id = p.id
+     WHERE p.active = TRUE
+     ORDER BY p.created_at DESC`
+  );
+
+  const products = pRes.rows.map((p) => ({
+    id: p.id,
+    name: p.name,
+    description: p.description,
+    type: p.type,
+    stock: p.type === "accounts" ? p.stock : 999,
+    price: Math.round(Number(p.kudidey_base_price) * rate)
+  }));
+
+  res.json({ store: { username: seller.username, status: "active" }, products });
+});
+
+app.post("/api/buy", async (req, res) => {
+  try {
+    const sellerUsername = String(req.body.seller_username || "").replace(/^@/, "").toLowerCase();
+    const productId = req.body.product_id;
+    const buyerEmail = String(req.body.buyer_email || "").trim().toLowerCase();
+    const targetLink = req.body.target_link ? String(req.body.target_link).trim() : null;
+
+    if (!buyerEmail || !productId) return res.status(400).json({ error: "Missing fields" });
+
+    const sRes = await pool.query("SELECT id, username, markup_percent, subscription_status FROM users WHERE username = $1", [sellerUsername]);
+    if (!sRes.rows.length || sRes.rows[0].subscription_status !== "active") {
+      return res.status(403).json({ error: "Seller store is paused or unavailable" });
+    }
+    const seller = sRes.rows[0];
+
+    const pRes = await pool.query("SELECT * FROM products WHERE id = $1 AND active = TRUE", [productId]);
+    if (!pRes.rows.length) return res.status(404).json({ error: "Product not found" });
+    const product = pRes.rows[0];
+
+    if (product.type === "accounts") {
+      const inv = await pool.query(
+        "SELECT COUNT(*)::int AS cnt FROM account_inventory WHERE product_id = $1 AND status = 'available'",
+        [product.id]
+      );
+      if (inv.rows[0].cnt < 1) return res.status(409).json({ error: "Account out of stock" });
+    }
+
+    const sellPrice = Math.round(Number(product.kudidey_base_price) * (1 + Number(seller.markup_percent || 20) / 100));
+    const ref = `KD-ORD-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
+
+    const ps = await paystackInit({
+      email: buyerEmail,
+      amountNaira: sellPrice,
+      reference: ref,
+      callbackUrl: `${FRONTEND_URL}/store.html?seller=${encodeURIComponent(seller.username)}&paid=${ref}`,
       metadata: {
         kind: "order",
         seller_id: seller.id,
@@ -444,163 +526,120 @@ app.post("/api/buy", async (req, res) => {
         buyer_email: buyerEmail,
         target_link: targetLink
       }
-    })
-  });
+    });
 
-  const data = await response.json();
-  if (!response.ok || !data.status) {
-    return res.status(502).json({ error: "Could not start Paystack checkout" });
-  }
-
-  return res.json({ authorization_url: data.data.authorization_url, reference, amount: amountNaira });
-});
-
-// Paystack Webhook (HMAC signature verified — source of truth)
-app.post("/webhook/paystack", async (req, res) => {
-  const signature = req.headers["x-paystack-signature"];
-  if (!PAYSTACK_SECRET || !signature || !req.rawBody) {
-    return res.status(401).send("Invalid signature");
-  }
-
-  const expected = crypto
-    .createHmac("sha512", PAYSTACK_SECRET)
-    .update(req.rawBody)
-    .digest("hex");
-
-  if (signature !== expected) {
-    return res.status(401).send("Signature mismatch");
-  }
-
-  const event = req.body;
-  const meta = event?.data?.metadata || {};
-  const reference = event?.data?.reference;
-
-  if (event.event === "charge.success" && reference) {
-    if (meta.kind === "subscription" && meta.user_id && meta.plan) {
-      const plan = meta.plan === "pro" ? "pro" : "starter";
-      const markupPercent = PLAN_CONFIG[plan].markupPercent;
-      const nextRenewal = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-
-      await db.query(
-        `insert into public.subscriptions (user_id, plan, paystack_reference, status, next_renewal)
-         values ($1, $2, $3, 'active', $4)
-         on conflict (paystack_reference) do nothing`,
-        [meta.user_id, plan, reference, nextRenewal]
-      );
-
-      await db.query(
-        `update public.users
-         set plan = $1, markup_percent = $2, subscription_status = 'active'
-         where id = $3`,
-        [plan, markupPercent, meta.user_id]
-      );
-    }
-
-    if (meta.kind === "order" && meta.seller_id && meta.product_id) {
-      const amountPaid = Number(event.data.amount || 0) / 100;
-      const { rows: productRows } = await db.query(
-        `select id, type, supplier_price, kudidey_base_price
-         from public.products
-         where id = $1
-         limit 1`,
-        [meta.product_id]
-      );
-
-      if (productRows.length) {
-        const product = productRows[0];
-        const supplierCost = Number(product.supplier_price);
-        const basePrice = Number(product.kudidey_base_price);
-        const kudideyProfit = Math.max(basePrice - supplierCost, 0);
-        const sellerProfit = Math.max(amountPaid - basePrice, 0);
-
-        await db.query(
-          `select public.record_order_and_credit_seller($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-          [
-            meta.seller_id,
-            product.id,
-            meta.buyer_email || event.data.customer?.email || "",
-            meta.target_link || null,
-            reference,
-            amountPaid,
-            supplierCost,
-            kudideyProfit,
-            sellerProfit,
-            "Fulfilled via KudiDey supplier queue",
-            "delivered"
-          ]
-        );
-      }
-    }
-  }
-
-  return res.sendStatus(200);
-});
-
-// Seller Withdrawal Request (atomic balance lock)
-app.post("/api/withdraw", requireAuth, async (req, res) => {
-  const amount = Number(req.body?.amount || 0);
-  if (!Number.isFinite(amount) || amount < 1000) {
-    return res.status(400).json({ error: "Minimum withdrawal is ₦1,000" });
-  }
-
-  try {
-    const { rows } = await db.query(
-      `select * from public.request_payout($1, $2)`,
-      [req.auth.sub, amount]
-    );
-    return res.status(201).json({ payout: rows[0] });
+    res.json({ authorization_url: ps.authorization_url, reference: ref, amount: sellPrice });
   } catch (err) {
-    return res.status(400).json({ error: err.message });
+    res.status(500).json({ error: err.message });
   }
 });
 
-// Admin Stats
-app.get("/api/admin/stats", requireAuth, requireAdmin, async (_req, res) => {
-  const [sellersRes, ordersRes, payoutsRes] = await Promise.all([
-    db.query(`select count(*)::int as count from public.users where role = 'seller'`),
-    db.query(`select kudidey_profit, amount_paid from public.orders`),
-    db.query(`select amount, status from public.payouts`)
+// --- Admin Routes ---
+app.get("/api/admin/stats", authRequired, adminRequired, async (_req, res) => {
+  const [statsRes, sellersRes, pendingRes] = await Promise.all([
+    pool.query("SELECT orders_count, kudidey_profit FROM platform_stats WHERE id = 1"),
+    pool.query("SELECT COUNT(*)::int AS cnt FROM users WHERE role = 'seller' AND subscription_status != 'banned'"),
+    pool.query("SELECT COALESCE(SUM(amount), 0)::numeric AS total FROM payouts WHERE status = 'pending'")
   ]);
-
-  const kudideyProfit = ordersRes.rows.reduce((sum, o) => sum + Number(o.kudidey_profit || 0), 0);
-  const pendingPayouts = payoutsRes.rows
-    .filter((p) => p.status === "pending")
-    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
-
-  return res.json({
-    sellers: sellersRes.rows[0]?.count || 0,
-    orders_count: ordersRes.rows.length,
-    kudidey_profit: kudideyProfit,
-    pending_payouts: pendingPayouts
+  const s = statsRes.rows[0] || { orders_count: 0, kudidey_profit: 0 };
+  res.json({
+    orders_count: s.orders_count,
+    kudidey_profit: Number(s.kudidey_profit || 0),
+    active_sellers: sellersRes.rows[0]?.cnt || 0,
+    pending_payouts: Number(pendingRes.rows[0]?.total || 0)
   });
 });
 
-// Admin Product Pricing Guard (enforces ₦2,000 min margin on accounts)
-app.post("/api/admin/products", requireAuth, requireAdmin, async (req, res) => {
-  const { type, name, country_code, supplier_price, kudidey_base_price, description, stock } = req.body || {};
-  const supplier = Number(supplier_price);
-  const base = Number(kudidey_base_price);
+app.get("/api/admin/users", authRequired, adminRequired, async (_req, res) => {
+  const r = await pool.query("SELECT id, username, plan, subscription_status, balance FROM users WHERE role = 'seller' ORDER BY created_at DESC");
+  res.json({ users: r.rows });
+});
 
-  if (!["otp", "smm", "accounts"].includes(type) || !name) {
-    return res.status(400).json({ error: "Valid type and name are required" });
-  }
-  if (type === "accounts" && base - supplier < MIN_ACCOUNT_MARGIN) {
-    return res.status(400).json({ error: "Accounts require at least ₦2,000 KudiDey margin" });
+app.patch("/api/admin/users/:id/status", authRequired, adminRequired, async (req, res) => {
+  const status = req.body.subscription_status;
+  if (!["active", "paused", "banned"].includes(status)) return res.status(400).json({ error: "Invalid status" });
+  await pool.query("UPDATE users SET subscription_status = $1 WHERE id = $2", [status, req.params.id]);
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/products", authRequired, adminRequired, async (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const type = String(req.body.type || "accounts");
+  const supplierPrice = Number(req.body.supplier_price || 0);
+  const basePrice = Number(req.body.kudidey_base_price || 0);
+
+  if (type === "accounts" && basePrice - supplierPrice < 2000) {
+    return res.status(400).json({ error: "Accounts require at least ₦2,000 margin above supplier price" });
   }
 
+  const r = await pool.query(
+    `INSERT INTO products (name, type, supplier_price, kudidey_base_price)
+     VALUES ($1,$2,$3,$4) RETURNING id, name, type, kudidey_base_price`,
+    [name, type, supplierPrice, basePrice]
+  );
+  res.json({ ok: true, product: r.rows[0] });
+});
+
+app.post("/api/admin/inventory", authRequired, adminRequired, async (req, res) => {
+  const productId = req.body.product_id;
+  const items = Array.isArray(req.body.items) ? req.body.items.map((s) => String(s).trim()).filter(Boolean) : [];
+  if (!productId || !items.length) return res.status(400).json({ error: "Missing product_id or items" });
+
+  const client = await pool.connect();
   try {
-    const { rows } = await db.query(
-      `insert into public.products (type, name, country_code, supplier_price, kudidey_base_price, description, stock)
-       values ($1, $2, $3, $4, $5, $6, $7)
-       returning id, type, name, kudidey_base_price, stock`,
-      [type, String(name).trim(), country_code || null, supplier, base, description || null, Number(stock || 0)]
-    );
-    return res.status(201).json({ product: rows[0] });
-  } catch {
-    return res.status(500).json({ error: "Could not save product" });
+    await client.query("BEGIN");
+    for (const cred of items) {
+      await client.query("INSERT INTO account_inventory (product_id, credential) VALUES ($1,$2)", [productId, cred]);
+    }
+    await client.query("COMMIT");
+    res.json({ ok: true, added: items.length });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    res.status(500).json({ error: err.message });
+  } finally {
+    client.release();
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`KudiDey API listening on port ${PORT}`);
+app.get("/api/admin/payouts", authRequired, adminRequired, async (_req, res) => {
+  const r = await pool.query(
+    `SELECT p.id, p.amount, p.status, p.created_at, u.username
+     FROM payouts p JOIN users u ON u.id = p.seller_id
+     ORDER BY p.created_at DESC`
+  );
+  res.json({ payouts: r.rows });
 });
+
+app.post("/api/admin/payouts/:id/approve", authRequired, adminRequired, async (req, res) => {
+  const r = await pool.query(
+    "UPDATE payouts SET status = 'paid' WHERE id = $1 AND status = 'pending' RETURNING id",
+    [req.params.id]
+  );
+  if (!r.rowCount) return res.status(404).json({ error: "Pending payout not found" });
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/payouts/:id/reject", authRequired, adminRequired, async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const r = await client.query(
+      "UPDATE payouts SET status = 'rejected' WHERE id = $1 AND status = 'pending' RETURNING seller_id, amount",
+      [req.params.id]
+    );
+    if (!r.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Pending payout not found" });
+    }
+    await client.query("UPDATE users SET balance = balance + $1 WHERE id = $2", [r.rows[0].amount, r.rows[0].seller_id]);
+    await client.query("COMMIT");
+    res.json({ ok: true });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    res.status(500).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.listen(PORT, () => console.log(`KudiDey API listening on :${PORT}`));
