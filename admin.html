@@ -8,210 +8,53 @@
   <link rel="icon" type="image/png" href="assets/logo-icon.png" />
   <link rel="stylesheet" href="style.css" />
   <style>
-    .admin-wrap {
-      padding: 36px 0 64px;
-    }
-
-    .admin-header {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-
-    .admin-header h1 {
-      font-size: 1.7rem;
-      letter-spacing: -0.02em;
-    }
-
-    .admin-sub {
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    .kpi-card {
-      background: var(--navy-light);
-      border: 1px solid var(--navy-border);
-      border-radius: var(--radius);
-      padding: 20px;
-    }
-
-    .kpi-label {
-      color: var(--muted);
-      font-size: 0.84rem;
-      margin-bottom: 6px;
-    }
-
-    .kpi-value {
-      font-size: 1.7rem;
-      font-weight: 800;
-    }
-
-    .kpi-value.green {
-      color: var(--green);
-    }
-
-    .kpi-value.gold {
-      color: var(--gold);
-    }
-
-    .admin-tabs {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      margin-bottom: 20px;
-      padding-bottom: 4px;
-    }
-
-    .tab-btn {
-      background: var(--navy-light);
-      color: var(--muted);
-      border: 1px solid var(--navy-border);
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.88rem;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .tab-btn.active {
-      background: var(--green);
-      color: var(--navy);
-      border-color: var(--green);
-      font-weight: 700;
-    }
-
-    .panel {
-      display: none;
-    }
-
-    .panel.active {
-      display: block;
-    }
-
-    .panel-card {
-      background: var(--navy-light);
-      border: 1px solid var(--navy-border);
-      border-radius: var(--radius);
-      padding: 22px;
-      margin-bottom: 20px;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      margin-top: 14px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
-
-    .table-wrap {
-      background: var(--navy-light);
-      border: 1px solid var(--navy-border);
-      border-radius: var(--radius);
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-
-    th, td {
-      padding: 13px 15px;
-      text-align: left;
-      border-bottom: 1px solid var(--navy-border);
-      white-space: nowrap;
-    }
-
-    th {
-      color: var(--muted);
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    tr:last-child td {
-      border-bottom: none;
-    }
-
-    .pill {
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 999px;
-      text-transform: uppercase;
-    }
-
-    .pill.ok {
-      background: rgba(46, 208, 102, 0.16);
-      color: var(--green);
-    }
-
-    .pill.warn {
-      background: rgba(255, 193, 7, 0.16);
-      color: var(--gold);
-    }
-
-    .pill.bad {
-      background: rgba(239, 68, 68, 0.18);
-      color: #FCA5A5;
-    }
-
-    .action-row {
-      display: flex;
-      gap: 8px;
-    }
-
+    .admin-wrap { padding: 36px 0 64px; }
+    .admin-header { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+    .admin-header h1 { font-size: 1.7rem; letter-spacing: -0.02em; }
+    .admin-sub { color: var(--muted); font-size: 0.92rem; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 28px; }
+    .kpi-card { background: var(--navy-light); border: 1px solid var(--navy-border); border-radius: var(--radius); padding: 20px; }
+    .kpi-label { color: var(--muted); font-size: 0.84rem; margin-bottom: 6px; }
+    .kpi-value { font-size: 1.7rem; font-weight: 800; }
+    .kpi-value.green { color: var(--green); }
+    .kpi-value.gold { color: var(--gold); }
+    .admin-tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 4px; }
+    .tab-btn { background: var(--navy-light); color: var(--muted); border: 1px solid var(--navy-border); padding: 9px 16px; border-radius: 999px; font-weight: 600; font-size: 0.88rem; white-space: nowrap; cursor: pointer; }
+    .tab-btn.active { background: var(--green); color: var(--navy); border-color: var(--green); font-weight: 700; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .panel-card { background: var(--navy-light); border: 1px solid var(--navy-border); border-radius: var(--radius); padding: 22px; margin-bottom: 20px; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 14px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
+    .table-wrap { background: var(--navy-light); border: 1px solid var(--navy-border); border-radius: var(--radius); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 13px 15px; text-align: left; border-bottom: 1px solid var(--navy-border); white-space: nowrap; }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+    .pill { font-size: 0.74rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; }
+    .pill.ok { background: rgba(46, 208, 102, 0.16); color: var(--green); }
+    .pill.warn { background: rgba(255, 193, 7, 0.16); color: var(--gold); }
+    .pill.bad { background: rgba(239, 68, 68, 0.18); color: #FCA5A5; }
+    .action-row { display: flex; gap: 8px; }
     @media (min-width: 640px) {
-      .kpi-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-      .form-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
     }
-
     @media (min-width: 960px) {
-      .kpi-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
-      .form-grid {
-        grid-template-columns: repeat(5, 1fr);
-        align-items: end;
-      }
-      .admin-header {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-      }
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .form-grid { grid-template-columns: repeat(5, 1fr); align-items: end; }
+      .admin-header { flex-direction: row; align-items: center; justify-content: space-between; }
     }
   </style>
 </head>
 <body>
-  <!-- Navbar -->
   <header class="navbar">
     <div class="container nav-inner">
       <a href="index.html" class="brand" aria-label="KudiDey Home">
         <img src="assets/logo-icon.png" alt="KudiDey logo mark" class="brand-img" />
         <span>Kudi<span class="accent">Dey</span></span>
       </a>
-
       <div class="nav-actions">
         <a href="app.html" class="btn btn-outline btn-sm">Seller View</a>
         <a href="store.html?seller=demo" class="btn btn-outline btn-sm">Store Preview</a>
@@ -228,31 +71,19 @@
       <span class="pill ok">NIKOFY Admin</span>
     </div>
 
-    <!-- KPIs -->
     <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Active Sellers</div>
-        <div id="adm-sellers" class="kpi-value">0</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Orders Processed</div>
-        <div id="adm-orders" class="kpi-value">0</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">KudiDey Net Profit</div>
-        <div id="adm-profit" class="kpi-value green">₦0</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Pending Payouts</div>
-        <div id="adm-pending-payouts" class="kpi-value gold">₦0</div>
-      </div>
+      <div class="kpi-card"><div class="kpi-label">Active Sellers</div><div id="adm-sellers" class="kpi-value">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Orders Processed</div><div id="adm-orders" class="kpi-value">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">KudiDey Net Profit</div><div id="adm-profit" class="kpi-value green">₦0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending Payouts</div><div id="adm-pending-payouts" class="kpi-value gold">₦0</div></div>
     </div>
 
-    <!-- Tabs -->
     <div class="admin-tabs" role="tablist">
       <button class="tab-btn active" data-panel="panel-payouts">Payout Approvals</button>
       <button class="tab-btn" data-panel="panel-products">Products &amp; Margins</button>
+      <button class="tab-btn" data-panel="panel-inventory">Stock Inventory</button>
       <button class="tab-btn" data-panel="panel-users">Sellers &amp; Bans</button>
+      <button class="tab-btn" data-panel="panel-api">Admin Token</button>
     </div>
 
     <!-- Payouts Panel -->
@@ -307,16 +138,40 @@
         <table>
           <thead>
             <tr>
+              <th>ID</th>
               <th>Product</th>
               <th>Type</th>
               <th>Supplier (Admin)</th>
               <th>Base Price</th>
+              <th>Stock</th>
               <th>KudiDey Margin</th>
               <th>Rule Check</th>
             </tr>
           </thead>
           <tbody id="adm-products-tbody"></tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- Bulk Account Inventory Panel -->
+    <div id="panel-inventory" class="panel">
+      <div class="panel-card">
+        <h3>Bulk Upload Account Credentials</h3>
+        <p style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">
+          Paste one account per line. When a buyer pays on Paystack, one row is claimed atomically and emailed to them immediately.
+        </p>
+        <form id="inventory-form" style="margin-top: 16px;">
+          <div class="form-group">
+            <label for="inv-product-id">Product ID (from Products table)</label>
+            <input type="text" id="inv-product-id" class="input" placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000" required />
+          </div>
+          <div class="form-group">
+            <label for="inv-credentials">Account Credentials (one per line)</label>
+            <textarea id="inv-credentials" class="input" rows="6" placeholder="user1 | pass1 | recovery@mail.com&#10;user2 | pass2 | recovery2@mail.com" required style="resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Upload to Inventory</button>
+          <div id="inv-msg" class="form-msg"></div>
+        </form>
       </div>
     </div>
 
@@ -337,9 +192,24 @@
         </table>
       </div>
     </div>
+
+    <!-- Admin Token Panel -->
+    <div id="panel-api" class="panel">
+      <div class="panel-card" style="max-width: 540px;">
+        <h3>Admin Session Token</h3>
+        <p style="color: var(--muted); font-size: 0.9rem; margin-top: 4px;">
+          Log in as an admin via <code>app.html</code> (or paste your admin JWT here) to load live stats, payouts, sellers, and bulk uploads.
+        </p>
+        <div class="form-group" style="margin-top: 14px;">
+          <label for="admin-token-input">Bearer JWT</label>
+          <input type="password" id="admin-token-input" class="input" placeholder="Paste JWT token" />
+        </div>
+        <button type="button" id="save-token-btn" class="btn btn-primary btn-sm">Save &amp; Refresh</button>
+        <div id="token-msg" class="form-msg"></div>
+      </div>
+    </div>
   </main>
 
-  <!-- Footer -->
   <footer class="footer">
     <div class="container footer-inner">
       <img src="assets/logo-dark.png" alt="KudiDey — powered by NIKOFY" class="footer-logo" />
@@ -348,6 +218,8 @@
   </footer>
 
   <script>
+    const API_BASE = ""; // e.g. "https://kudidey-api.onrender.com"
+    const TOKEN_KEY = "kudidey_jwt_v1";
     const MIN_ACCOUNT_MARGIN = 2000;
 
     const adminState = {
@@ -359,24 +231,25 @@
         { id: "PO-301", seller: "@naylaboi", amount: 20000, status: "paid" }
       ],
       products: [
-        { name: "Aged Instagram Account", type: "accounts", supplier: 4000, base: 6000 },
-        { name: "Aged Facebook Account", type: "accounts", supplier: 5000, base: 7200 },
-        { name: "USA (+1) OTP Number", type: "otp", supplier: 900, base: 1300 },
-        { name: "1,000 Instagram Followers", type: "smm", supplier: 1200, base: 1800 }
+        { id: "demo-ig", name: "Aged Instagram Account", type: "accounts", supplier: 4000, base: 6000, stock: 12 },
+        { id: "demo-fb", name: "Aged Facebook Account", type: "accounts", supplier: 5000, base: 7200, stock: 7 },
+        { id: "demo-otp", name: "USA (+1) OTP Number", type: "otp", supplier: 900, base: 1300, stock: 50 },
+        { id: "demo-smm", name: "1,000 Instagram Followers", type: "smm", supplier: 1200, base: 1800, stock: 999 }
       ],
       users: [
-        { handle: "naylaboi", plan: "Pro", sub: "active", balance: 28400, banned: false },
-        { handle: "kudihub", plan: "Starter", sub: "active", balance: 24500, banned: false },
-        { handle: "spamstore", plan: "Starter", sub: "paused", balance: 0, banned: true }
+        { id: "u1", handle: "naylaboi", plan: "Pro", sub: "active", balance: 28400, banned: false },
+        { id: "u2", handle: "kudihub", plan: "Starter", sub: "active", balance: 24500, banned: false },
+        { id: "u3", handle: "spamstore", plan: "Starter", sub: "paused", balance: 0, banned: true }
       ]
     };
 
-    const formatNaira = (n) => `₦${Number(n).toLocaleString("en-NG")}`;
+    const formatNaira = (n) => `₦${Number(n || 0).toLocaleString("en-NG")}`;
+    const getToken = () => localStorage.getItem(TOKEN_KEY) || "";
 
     function renderAdmin() {
       const pendingSum = adminState.payouts
         .filter((p) => p.status === "pending")
-        .reduce((sum, p) => sum + p.amount, 0);
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
       const activeSellers = adminState.users.filter((u) => !u.banned).length;
 
@@ -385,22 +258,21 @@
       document.getElementById("adm-profit").textContent = formatNaira(adminState.kudideyProfit);
       document.getElementById("adm-pending-payouts").textContent = formatNaira(pendingSum);
 
-      // Payouts table
       document.getElementById("adm-payouts-tbody").innerHTML = adminState.payouts
-        .map((p, idx) => {
+        .map((p) => {
           const pillClass = p.status === "paid" ? "ok" : p.status === "rejected" ? "bad" : "warn";
           const actions =
             p.status === "pending"
               ? `
                 <div class="action-row">
-                  <button class="btn btn-primary btn-sm" onclick="decidePayout(${idx}, 'paid')">Approve</button>
-                  <button class="btn btn-outline btn-sm" onclick="decidePayout(${idx}, 'rejected')">Reject</button>
+                  <button class="btn btn-primary btn-sm" onclick="decidePayout('${p.id}', 'paid')">Approve</button>
+                  <button class="btn btn-outline btn-sm" onclick="decidePayout('${p.id}', 'rejected')">Reject</button>
                 </div>
               `
               : `<span style="color: var(--muted);">—</span>`;
           return `
             <tr>
-              <td>${p.id}</td>
+              <td style="font-family:monospace;font-size:0.78rem;">${p.id}</td>
               <td>${p.seller}</td>
               <td>${formatNaira(p.amount)}</td>
               <td><span class="pill ${pillClass}">${p.status}</span></td>
@@ -410,34 +282,36 @@
         })
         .join("");
 
-      // Products table
       document.getElementById("adm-products-tbody").innerHTML = adminState.products
         .map((pr) => {
-          const margin = pr.base - pr.supplier;
-          const validAccount = pr.type !== "accounts" || margin >= MIN_ACCOUNT_MARGIN;
+          const supplier = pr.supplier != null ? Number(pr.supplier) : null;
+          const base = Number(pr.base || 0);
+          const margin = supplier != null ? base - supplier : null;
+          const validAccount = pr.type !== "accounts" || margin == null || margin >= MIN_ACCOUNT_MARGIN;
           return `
             <tr>
+              <td style="font-family:monospace;font-size:0.78rem;">${pr.id || "—"}</td>
               <td>${pr.name}</td>
               <td>${pr.type}</td>
-              <td>${formatNaira(pr.supplier)}</td>
-              <td><strong>${formatNaira(pr.base)}</strong></td>
-              <td style="color: ${validAccount ? "var(--green)" : "var(--gold)"};">${formatNaira(margin)}</td>
+              <td>${supplier != null ? formatNaira(supplier) : "Admin-only"}</td>
+              <td><strong>${formatNaira(base)}</strong></td>
+              <td>${pr.stock ?? "—"}</td>
+              <td style="color: ${validAccount ? "var(--green)" : "var(--gold)"};">${margin != null ? formatNaira(margin) : "—"}</td>
               <td><span class="pill ${validAccount ? "ok" : "warn"}">${validAccount ? "OK" : "Below ₦2k"}</span></td>
             </tr>
           `;
         })
         .join("");
 
-      // Users table
       document.getElementById("adm-users-tbody").innerHTML = adminState.users
-        .map((u, idx) => `
+        .map((u) => `
           <tr>
             <td>@${u.handle}</td>
             <td>${u.plan}</td>
             <td><span class="pill ${u.banned ? "bad" : u.sub === "active" ? "ok" : "warn"}">${u.banned ? "banned" : u.sub}</span></td>
             <td>${formatNaira(u.balance)}</td>
             <td>
-              <button class="btn btn-outline btn-sm" onclick="toggleBan(${idx})">
+              <button class="btn btn-outline btn-sm" onclick="toggleBan('${u.id}', ${!u.banned})">
                 ${u.banned ? "Unban" : "Ban Seller"}
               </button>
             </td>
@@ -446,17 +320,98 @@
         .join("");
     }
 
-    window.decidePayout = (idx, decision) => {
-      adminState.payouts[idx].status = decision;
+    async function hydrateLiveAdmin() {
+      if (!API_BASE) {
+        renderAdmin();
+        return;
+      }
+      const token = getToken();
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+      try {
+        const [statsRes, prodRes, payoutsRes, usersRes] = await Promise.all([
+          fetch(`${API_BASE}/api/admin/stats`, { headers }),
+          fetch(`${API_BASE}/api/products`),
+          fetch(`${API_BASE}/api/admin/payouts`, { headers }),
+          fetch(`${API_BASE}/api/admin/users`, { headers })
+        ]);
+
+        if (statsRes.ok) {
+          const s = await statsRes.json();
+          adminState.ordersCount = s.orders_count ?? adminState.ordersCount;
+          adminState.kudideyProfit = s.kudidey_profit ?? adminState.kudideyProfit;
+        }
+        if (prodRes.ok) {
+          const pData = await prodRes.json();
+          adminState.products = (pData.products || []).map((p) => ({
+            id: p.id,
+            name: p.name,
+            type: p.type,
+            supplier: p.supplier_price ?? null,
+            base: p.kudidey_base_price,
+            stock: p.stock
+          }));
+        }
+        if (payoutsRes.ok) {
+          const poData = await payoutsRes.json();
+          adminState.payouts = (poData.payouts || []).map((po) => ({
+            id: po.id,
+            seller: po.username ? `@${po.username}` : po.seller_id,
+            amount: po.amount,
+            status: po.status
+          }));
+        }
+        if (usersRes.ok) {
+          const uData = await usersRes.json();
+          adminState.users = (uData.users || []).map((u) => ({
+            id: u.id,
+            handle: u.username,
+            plan: u.plan,
+            sub: u.subscription_status,
+            balance: u.balance,
+            banned: u.subscription_status === "banned"
+          }));
+        }
+      } catch (err) {
+        console.error(err);
+      }
       renderAdmin();
+    }
+
+    window.decidePayout = async (id, decision) => {
+      if (!API_BASE) {
+        const target = adminState.payouts.find((p) => p.id === id);
+        if (target) target.status = decision;
+        renderAdmin();
+        return;
+      }
+      const endpoint = decision === "paid" ? "approve" : "reject";
+      const res = await fetch(`${API_BASE}/api/admin/payouts/${encodeURIComponent(id)}/${endpoint}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getToken()}` }
+      });
+      if (res.ok) await hydrateLiveAdmin();
     };
 
-    window.toggleBan = (idx) => {
-      adminState.users[idx].banned = !adminState.users[idx].banned;
-      renderAdmin();
+    window.toggleBan = async (userId, shouldBan) => {
+      if (!API_BASE) {
+        const target = adminState.users.find((u) => u.id === userId);
+        if (target) {
+          target.banned = shouldBan;
+          target.sub = shouldBan ? "banned" : "active";
+        }
+        renderAdmin();
+        return;
+      }
+      const res = await fetch(`${API_BASE}/api/admin/users/${encodeURIComponent(userId)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ subscription_status: shouldBan ? "banned" : "active" })
+      });
+      if (res.ok) await hydrateLiveAdmin();
     };
 
-    document.getElementById("product-form").addEventListener("submit", (e) => {
+    document.getElementById("product-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("prod-name").value.trim();
       const type = document.getElementById("prod-type").value;
@@ -471,15 +426,78 @@
         return;
       }
 
-      adminState.products.unshift({ name, type, supplier, base });
-      e.target.reset();
-      msg.textContent = `Saved "${name}" to catalog.`;
-      msg.className = "form-msg success";
-      msg.style.color = "";
-      renderAdmin();
+      if (!API_BASE) {
+        adminState.products.unshift({ id: `demo-${Date.now().toString().slice(-4)}`, name, type, supplier, base, stock: 0 });
+        e.target.reset();
+        msg.textContent = `Saved "${name}" to demo catalog.`;
+        msg.className = "form-msg success";
+        msg.style.color = "";
+        renderAdmin();
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/products`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+          body: JSON.stringify({ name, type, supplier_price: supplier, kudidey_base_price: base, stock: 0 })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to save product");
+        e.target.reset();
+        msg.textContent = `Saved "${name}" (ID: ${data.product?.id || ""}).`;
+        msg.className = "form-msg success";
+        msg.style.color = "";
+        await hydrateLiveAdmin();
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+      }
     });
 
-    // Tabs
+    document.getElementById("inventory-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const productId = document.getElementById("inv-product-id").value.trim();
+      const items = document.getElementById("inv-credentials").value.split("\n").map((l) => l.trim()).filter(Boolean);
+      const msg = document.getElementById("inv-msg");
+
+      if (!API_BASE) {
+        msg.textContent = `Preview ready: ${items.length} account(s) queued. Set API_BASE to upload live.`;
+        msg.className = "form-msg success";
+        msg.style.color = "";
+        e.target.reset();
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/inventory`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+          body: JSON.stringify({ product_id: productId, items })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Upload failed");
+        e.target.reset();
+        msg.textContent = `Uploaded ${data.added} account(s) to inventory.`;
+        msg.className = "form-msg success";
+        msg.style.color = "";
+        await hydrateLiveAdmin();
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = "form-msg";
+        msg.style.color = "var(--gold)";
+      }
+    });
+
+    document.getElementById("save-token-btn").addEventListener("click", async () => {
+      const val = document.getElementById("admin-token-input").value.trim();
+      if (val) localStorage.setItem(TOKEN_KEY, val);
+      document.getElementById("token-msg").textContent = "Token saved. Refreshing...";
+      document.getElementById("token-msg").className = "form-msg success";
+      await hydrateLiveAdmin();
+    });
+
     document.querySelectorAll(".admin-tabs .tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".admin-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
@@ -489,7 +507,7 @@
       });
     });
 
-    renderAdmin();
+    hydrateLiveAdmin();
   </script>
 </body>
 </html>
